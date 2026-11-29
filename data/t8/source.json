@@ -1,0 +1,29 @@
+{
+ "dataset": "T8 first-party poses, depth maps, portraits and costumes",
+ "repository_url": "https://github.com/T8mars/AI-Pose-Workbench-T8",
+ "revision": "c7c385a6026504406502d4afb8a0316678eb7cf4",
+ "source_paths": ["public/assets/system-poses", "public/assets/system-portraits", "public/assets/system-costumes", "src/api/maintainedAssets.json", "src/api/systemPoses.ts", "src/api/systemPortraits.ts", "src/api/systemCostumes.ts"],
+ "imported_on": "2026-11-29",
+ "importer": "scripts/import_t8_assets.py",
+ "counts": {
+  "pose_groups": 101,
+  "pose_entries": 505,
+  "pose_white_model_images": 505,
+  "pose_depth_images": 505,
+  "portraits": 105,
+  "costumes": 102
+ },
+ "deduplication": "Each entry was checked against every existing PoseForge pose, portrait and costume image by id, SHA-256 and 256-bit dHash (Hamming distance <= 10). No duplicates were found; the closest existing match was 29 bits away.",
+ "layout": {
+  "poses": "img/poses/t8/*.png, thumbs/poses/t8/*.jpg",
+  "depth": "img/depth/poses/t8/*.webp, thumbs/depth/poses/t8/*.webp",
+  "portraits": "img/portraits/t8/*.webp, thumbs/portraits/t8/*.webp",
+  "costumes": "img/costumes/t8/*.webp, thumbs/costumes/t8/*.webp",
+  "data": "data/pose-t8-zh.json, data/portrait-t8-zh.json, data/costume-t8-zh.json"
+ },
+ "license": {
+  "code_license_of_source_repo": "MIT (code only; the source LICENSE excludes images and data)",
+  "images": "Labelled 系统原创 (first-party) by T8. No open license is declared for these images; copyright remains with the original author. Do not use commercially or redistribute outside this repository; remove on request of the rights holder.",
+  "open_license_granted": false
+ }
+}

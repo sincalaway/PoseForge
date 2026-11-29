@@ -1,5 +1,5 @@
 export interface PoseItem {
-  source?: 'upload'
+  source?: 'upload' | 't8'
   /** 是否使用灰阶深度图（Depth Map）代替素体白模 */
   useDepth?: boolean
   id: string
@@ -33,7 +33,7 @@ export interface CostumeView {
 }
 
 export interface CostumeItem {
-  source?: 'upload' | 'charadb' | 'gia-anime' | 'shisei'
+  source?: 'upload' | 'charadb' | 'gia-anime' | 'shisei' | 'poseforge' | 't8'
   views?: CostumeView[]
   selectedView?: string
   一级分类?: '现实' | '二次元'
@@ -53,7 +53,7 @@ export interface CostumeItem {
 }
 
 export interface PortraitItem {
-  source?: 'upload'
+  source?: 'upload' | 't8'
   id: string
   分区: string
   发长: string

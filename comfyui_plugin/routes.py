@@ -34,8 +34,14 @@ def load_library(lib: str) -> list[dict]:
             raise FileNotFoundError(f"未找到数据文件: {fp}")
         with open(fp, encoding="utf-8") as f:
             _CACHE[lib] = json.load(f)
-        if lib == "costume":
-            for name in ("costume-anime-zh.json", "costume-gia-anime-zh.json", "costume-shisei-zh.json"):
+        extra = {
+            "pose": ("pose-t8-zh.json",),
+            "portrait": ("portrait-t8-zh.json",),
+            "costume": ("costume-anime-zh.json", "costume-gia-anime-zh.json", "costume-shisei-zh.json",
+                        "costume-poseforge-zh.json", "costume-t8-zh.json"),
+        }
+        for name in extra.get(lib, ()):
+            if (DATA_DIR / name).exists():
                 with open(DATA_DIR / name, encoding="utf-8") as f:
                     _CACHE[lib] += json.load(f)
     return _CACHE[lib]

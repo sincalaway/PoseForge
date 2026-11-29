@@ -93,10 +93,12 @@ export const posesQuery = queryOptions({
   queryKey: ['gallery', 'poses'],
   staleTime: Infinity,
   queryFn: async () => {
-    const res = await fetch('/data/pose-zh.json', { cache: 'no-cache' })
-    if (!res.ok) throw new Error(`加载姿势数据失败: HTTP ${res.status}`)
-    const data = (await res.json()) as PoseItem[]
-    return buildPoseGroups(data)
+    const lists = await Promise.all(['/data/pose-zh.json', '/data/pose-t8-zh.json'].map(async (url) => {
+      const res = await fetch(url, { cache: 'no-cache' })
+      if (!res.ok) throw new Error(`加载姿势数据失败: HTTP ${res.status}`)
+      return (await res.json()) as PoseItem[]
+    }))
+    return buildPoseGroups(lists.flat())
   },
 })
 
@@ -104,7 +106,7 @@ export const costumesQuery = queryOptions({
   queryKey: ['gallery', 'costumes'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json', '/data/costume-poseforge-zh.json?v=ad21f91'].map(async (url) => {
+    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json', '/data/costume-poseforge-zh.json?v=ad21f91', '/data/costume-t8-zh.json'].map(async (url) => {
       const res = await fetch(url, { cache: 'no-cache' })
       if (!res.ok) throw new Error(`加载服装数据失败: HTTP ${res.status}`)
       return (await res.json()) as CostumeItem[]
@@ -117,9 +119,12 @@ export const portraitsQuery = queryOptions({
   queryKey: ['gallery', 'portraits'],
   staleTime: Infinity,
   queryFn: async () => {
-    const res = await fetch('/data/portrait-zh.json', { cache: 'no-cache' })
-    if (!res.ok) throw new Error(`加载人像数据失败: HTTP ${res.status}`)
-    return (await res.json()) as PortraitItem[]
+    const lists = await Promise.all(['/data/portrait-zh.json', '/data/portrait-t8-zh.json'].map(async (url) => {
+      const res = await fetch(url, { cache: 'no-cache' })
+      if (!res.ok) throw new Error(`加载人像数据失败: HTTP ${res.status}`)
+      return (await res.json()) as PortraitItem[]
+    }))
+    return lists.flat()
   },
 })
 
