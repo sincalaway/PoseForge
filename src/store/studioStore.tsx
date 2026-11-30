@@ -394,7 +394,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const randomizeSlot = (slot: ReferenceSlot, scope: RandomScope, pools: ReferencePools, expectedId?: string | null) => {
     const current = randomContext.current
     if (expectedId !== undefined && (current.recipe[slot]?.id ?? null) !== expectedId) {
-      toast.info(t('参考已更改，本次换样已取消'))
+      toast.info(t('参考已更改，本次换样已取消'), { id: 'studio-swap-slot' })
       return
     }
     const next = randomSlot(current.recipe, slot, scope, {
@@ -403,11 +403,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       poses: (pools.poses || []).filter((item) => !current.safeMode || !isNsfwPose(item)),
     }, current.poseDepthMode)
     if (!next) {
-      toast.info(scope === 'similar' ? t('没有其他同类素材，可切到“全部”再试') : t('没有其他可用素材'))
+      toast.info(scope === 'similar' ? t('没有其他同类素材，可切到“全部”再试') : t('没有其他可用素材'), { id: 'studio-swap-slot' })
       return
     }
     setRecipe((previous) => ({ ...previous, [slot]: next[slot] }))
-    toast.success(t('已更换{slot}，其他参考保持不变', { slot: t({ portrait: '人像', costume: '服装', pose: '姿势' }[slot]) }))
+    toast.success(t('已更换{slot}，其他参考保持不变', { slot: t({ portrait: '人像', costume: '服装', pose: '姿势' }[slot]) }), { id: 'studio-swap-slot' })
   }
 
   const updateApiConfig = (patch: Partial<ApiConfig>) => {
