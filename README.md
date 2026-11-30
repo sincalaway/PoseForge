@@ -2,7 +2,7 @@
 
 基于 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gallery-zh) 的中文 AI 角色参考与合成工作台。包含姿势、服装、人像图库、AI 合成台与 ComfyUI 自定义节点插件。
 
-**本站：** <https://ai-pose-gallery-zh.sincalwow-361.workers.dev/> · **本仓库：** [sincalaway/PoseForge](https://github.com/sincalaway/PoseForge) · **上游演示：** <https://ai-pose-gallery.anhao.app/>
+**本站：** <https://ai-pose-gallery-zh.sincalwow-361.workers.dev/> · **本仓库：** [sincalaway/PoseForge](https://github.com/sincalaway/PoseForge)
 
 ## 品牌标识
 
