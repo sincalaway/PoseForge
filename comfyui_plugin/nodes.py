@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .id_photo_layout import IdPhotoLayoutNode
 from .routes import find_item, open_reference_image, select_costume_view
 
 if TYPE_CHECKING:
@@ -387,6 +388,7 @@ NODE_CLASS_MAPPINGS = {
     "CostumeGalleryNode": CostumeGalleryNode,
     "PortraitGalleryNode": PortraitGalleryNode,
     "CharacterRecipeNode": CharacterRecipeNode,
+    "PoseForgeIdPhotoLayout": IdPhotoLayoutNode,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -394,4 +396,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "CostumeGalleryNode": "AI 服装参考图 (Costume Gallery)",
     "PortraitGalleryNode": "AI 人像参考图 (Portrait Gallery)",
     "CharacterRecipeNode": "AI 角色三合一合成配方 (3-in-1 Recipe)",
+    "PoseForgeIdPhotoLayout": "证件照排版 (ID Photo Layout)",
 }

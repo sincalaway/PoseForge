@@ -101,7 +101,7 @@ cd /path/to/ComfyUI/custom_nodes
 git clone --depth 1 https://github.com/sincalaway/PoseForge.git PoseForge
 ```
 
-重启 ComfyUI 后，在画布空白处右键打开 **「AI角色三合一参考图集」** 节点分类。插件提供姿势、服装、人像和三合一配方节点；姿势与配方节点可切换素体白模或深度图，配方节点可组合参考图并输出图片张量与提示词。
+重启 ComfyUI 后，在画布空白处右键打开 **「AI角色三合一参考图集」** 节点分类。插件提供姿势、服装、人像和三合一配方节点，以及证件照排版节点；姿势与配方节点可切换素体白模或深度图，配方节点可组合参考图并输出图片张量与提示词。
 
 插件文件位置：
 
@@ -109,6 +109,7 @@ git clone --depth 1 https://github.com/sincalaway/PoseForge.git PoseForge
 |---|---|
 | `__init__.py`（仓库根目录） | ComfyUI 节点入口，注册节点、路由和前端扩展 |
 | `comfyui_plugin/nodes.py` | 四个节点：`PoseGalleryNode`（AI 姿势参考图）、`CostumeGalleryNode`（AI 服装参考图）、`PortraitGalleryNode`（AI 人像参考图）、`CharacterRecipeNode`（AI 角色三合一合成配方） |
+| `comfyui_plugin/id_photo_layout.py` | `PoseForgeIdPhotoLayout`（证件照排版）：把输入图按一寸、二寸、护照等规格裁好，平铺到 5 寸、6 寸、A5、A4 或自定义相纸上，可设 DPI、间距、边距、裁切线、描边和最多张数，输出排版图、单张证件照与张数；节点在「AI角色三合一参考图集/证件照」分类下 |
 | `comfyui_plugin/routes.py` | 节点读取图库数据的后端接口（含 T8 等扩展数据文件） |
 | `comfyui_plugin/web/` | 画布端扩展脚本和样式 |
 | `workflows/` | 合成台内置预设的 API 格式工作流 JSON |
