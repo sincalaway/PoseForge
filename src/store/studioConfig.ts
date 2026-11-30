@@ -1,8 +1,8 @@
 import type { ApiConfig, ImageProviderId } from '@/types/gallery'
-import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES } from '@/services/aiGenerator'
+import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES, LEGACY_COMFY_PRESET_IDS } from '@/services/aiGenerator'
 import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
 
-const COMFY_CONFIG_VERSION = 4
+const COMFY_CONFIG_VERSION = 5
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
   provider === 'qwen' || provider === 'doubao' || provider === 'pollinations' || provider === 'modelscope' || provider === 'pixai'
@@ -96,7 +96,6 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
   },
 }
 
-// v1 → v2：旧版默认的 Qwen 2.1 预设引用了本机通常不存在的模型，自动切换为 Qwen Image Edit 2509
 const LEGACY_COMFY_BASE_URLS = ['http://127.0.0.1:8188', 'http://localhost:8188']
 
 function migrateComfy(
@@ -105,20 +104,9 @@ function migrateComfy(
 ): { provider: ApiConfig['providers']['comfyui']; params: ApiConfig['comfyuiParams'] } {
   if ((params.configVersion ?? 1) >= COMFY_CONFIG_VERSION) return { provider, params }
   const nextParams = { ...params, configVersion: COMFY_CONFIG_VERSION }
-  if (params.workflowPreset === 'qwen21_3img' || params.workflowPreset === 'qwen21_2img') {
-    Object.assign(nextParams, {
-      workflowPreset: DEFAULT_COMFY_PRESET,
-      workflowJson: JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2),
-      ...COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].defaults,
-    })
-  }
-  // v3 → v4：默认模板改为已验证的 Qwen Image 2.1 多图编辑；仅迁移仍使用旧默认且未改动工作流的配置
-  const legacyDefault = COMFYUI_WORKFLOW_TEMPLATES.qwen2509_3img
-  if (
-    (params.configVersion ?? 1) < 4 &&
-    params.workflowPreset === 'qwen2509_3img' &&
-    params.workflowJson === JSON.stringify(legacyDefault.workflow, null, 2)
-  ) {
+  // v4 → v5：Qwen Image Edit 2509 预设（qwen2509_3img / qwen2509_2img）已移除，旧 qwen21_3img / qwen21_2img
+  // 改名为本机 int8 版 qwen21_int8_3img / qwen21_int8_2img；保存的旧 id 一律切回默认的 qwen21_multiref
+  if ((LEGACY_COMFY_PRESET_IDS as readonly string[]).includes(params.workflowPreset)) {
     Object.assign(nextParams, {
       workflowPreset: DEFAULT_COMFY_PRESET,
       workflowJson: JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2),

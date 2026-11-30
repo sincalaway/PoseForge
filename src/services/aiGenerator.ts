@@ -3,7 +3,6 @@ import type { ApiConfig, ExtraReferenceImage, ImageProviderId, RecipeState } fro
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
-import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 import qwen21MultiReferenceWorkflow from '@/workflows/qwen_image_2_1_multiref.api.json'
 import { IMAGE_PROVIDER_ADAPTERS } from '@/services/providers/registry'
 import type { ProviderGenerationContext } from '@/services/providers/context'
@@ -131,7 +130,7 @@ export const PROVIDER_META: Record<
     defaultBaseUrl: defaultComfyBaseUrl(),
     docUrl: 'https://docs.comfy.org/essentials/comfyui_server',
     models: [
-      { value: 'qwen_image_edit_2509', label: 'qwen_image_edit_2509（由工作流决定）' },
+      { value: 'qwen_image_2.1', label: 'qwen_image_2.1（由工作流决定）' },
       { value: 'custom', label: '自定义名称（仅用于记录显示）' },
     ],
   },
@@ -506,7 +505,10 @@ function extractUniversalImage(json: any): string | null {
 type ComfyNode = { class_type: string; inputs: Record<string, any>; _meta?: { title?: string; studio?: { imageRole?: string } } }
 type ComfyWorkflow = Record<string, ComfyNode>
 
-export type ComfyPresetId = 'qwen2509_3img' | 'qwen2509_2img' | 'qwen21_3img' | 'qwen21_2img' | 'qwen21_multiref'
+export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_int8_3img' | 'qwen21_int8_2img'
+
+/** 已移除或改名的旧预设 id（迁移时统一切回默认的 qwen21_multiref） */
+export const LEGACY_COMFY_PRESET_IDS = ['qwen2509_3img', 'qwen2509_2img', 'qwen21_3img', 'qwen21_2img'] as const
 
 export interface ComfyNodeMappings {
   promptNodeId: string
@@ -544,26 +546,8 @@ export function comfyCandidateUrls(current = ''): string[] {
   return Array.from(new Set(list))
 }
 
-function cloneWorkflow<T>(wf: T): T {
-  return JSON.parse(JSON.stringify(wf))
-}
-
-// 双图版：图1 = 人物（含服装），图2 = 姿势（姿势图只送入视觉语言编码器，不作为像素参考）
-function buildQwen2509TwoImage(): ComfyWorkflow {
-  const wf = cloneWorkflow(qwen2509ThreeImageWorkflow) as ComfyWorkflow
-  for (const id of ['2', '22', '23', '25', '27']) delete wf[id]
-  wf['1']._meta = { title: '图1：人物/服装参考 (Person)' }
-  wf['3']._meta = { title: '图2：姿势参考 (Pose)' }
-  for (const id of ['12', '13']) {
-    wf[id].inputs.image2 = ['3', 0]
-    delete wf[id].inputs.image3
-  }
-  wf['14'].inputs.positive = ['24', 0]
-  wf['14'].inputs.negative = ['26', 0]
-  return wf
-}
-
-// 旧版 Qwen-Image 2.1 预设（需要另行安装 2.1 模型；默认已改用本机可用的 Edit 2509）
+// Qwen Image 2.1 本机 int8 预设：模型文件与已实测的 qwen21_multiref 相同，
+// 另串联 VNCCS PoseStudioV2 姿态 LoRA → viggle Turbo 4 步加速 LoRA（尚未实测）
 function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
   const wf: ComfyWorkflow = {
     '1': {
@@ -572,31 +556,40 @@ function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
       _meta: { title: threeImages ? '图1：人像参考 (Portrait)' : '图2：人物/服装参考图 (Person)' },
     },
     '4': {
-      inputs: { unet_name: 'image2image/qwen_image_2.1_bf16.safetensors', weight_dtype: 'default' },
+      inputs: { unet_name: 'qwen_image_2.1_int8_convrot.safetensors', weight_dtype: 'default' },
       class_type: 'UNETLoader',
-      _meta: { title: '加载 Qwen Image 2.1 基础模型' },
+      _meta: { title: '加载 Qwen Image 2.1 扩散模型 (int8)' },
     },
     '5': {
       inputs: {
         model: ['4', 0],
-        lora_name: 'qwen2.1/动作编辑VNCCS_QI2_PoseStudioV2_3294845.safetensors',
+        lora_name: 'VNCCS_QI2_PoseStudioV2.safetensors',
         strength_model: 1.0,
       },
       class_type: 'LoraLoaderModelOnly',
-      _meta: { title: '加载姿态编辑 LoRA 适配器 (Qwen 2.1 专用)' },
+      _meta: { title: '加载姿态编辑 LoRA (VNCCS PoseStudioV2)' },
+    },
+    '13': {
+      inputs: {
+        model: ['5', 0],
+        lora_name: 'Qwen\\Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors',
+        strength_model: 1.0,
+      },
+      class_type: 'LoraLoaderModelOnly',
+      _meta: { title: '加载 Turbo 4 步加速 LoRA (viggle r64)' },
     },
     '6': {
-      inputs: { device: 'auto', dtype: 'default', model: ['5', 0] },
+      inputs: { device: 'auto', dtype: 'default', model: ['13', 0] },
       class_type: 'QwenImage21Cache',
       _meta: { title: 'Qwen Image 2.1 条件缓存' },
     },
     '7': {
-      inputs: { clip_name: 'text_encoders/qwen3vl_8b_bf16.safetensors', type: 'qwen_image', device: 'default' },
+      inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' },
       class_type: 'CLIPLoader',
-      _meta: { title: '加载 Qwen3-VL 8B 编码器' },
+      _meta: { title: '加载 Qwen3-VL 8B 编码器 (int8)' },
     },
     '8': {
-      inputs: { vae_name: 'vae/qwen_image_2.1_vae_bf16.safetensors' },
+      inputs: { vae_name: 'qwen_image_2.1_vae_bf16.safetensors' },
       class_type: 'VAELoader',
       _meta: { title: '加载 Qwen Image 2.1 VAE' },
     },
@@ -614,7 +607,7 @@ function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
     '10': {
       inputs: {
         seed: 20261031,
-        steps: 25,
+        steps: 4,
         cfg: 1.0,
         sampler_name: 'euler',
         scheduler: 'simple',
@@ -655,30 +648,20 @@ export const COMFYUI_WORKFLOW_TEMPLATES: Record<
   ComfyPresetId,
   { label: string; workflow: ComfyWorkflow; defaults: ComfyNodeMappings }
 > = {
-  qwen2509_3img: {
-    label: 'Qwen Image Edit 2509 三图合成（人像+服装+姿势）· 推荐',
-    workflow: qwen2509ThreeImageWorkflow as ComfyWorkflow,
-    defaults: { promptNodeId: '12', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
-  },
-  qwen2509_2img: {
-    label: 'Qwen Image Edit 2509 双图姿态迁移（人物+姿势）',
-    workflow: buildQwen2509TwoImage(),
-    defaults: { promptNodeId: '12', portraitNodeId: '1', costumeNodeId: 'none', poseNodeId: '3', stitchedNodeId: 'none' },
-  },
-  qwen21_3img: {
-    label: 'Qwen-Image 2.1 三图合成（需另装 2.1 模型）',
-    workflow: buildQwen21Workflow(true),
-    defaults: { promptNodeId: '9', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
-  },
-  qwen21_2img: {
-    label: 'Qwen-Image 2.1 双图姿态迁移（需另装 2.1 模型）',
-    workflow: buildQwen21Workflow(false),
-    defaults: { promptNodeId: '9', portraitNodeId: '1', costumeNodeId: 'none', poseNodeId: '2', stitchedNodeId: 'none' },
-  },
   qwen21_multiref: {
     label: 'Qwen Image 2.1 多图编辑（人像+服装+姿势）',
     workflow: qwen21MultiReferenceWorkflow as ComfyWorkflow,
     defaults: { promptNodeId: '8', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
+  },
+  qwen21_int8_3img: {
+    label: 'Qwen Image 2.1 三图合成（人像+服装+姿势）· 本机 int8 · Turbo 4步',
+    workflow: buildQwen21Workflow(true),
+    defaults: { promptNodeId: '9', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
+  },
+  qwen21_int8_2img: {
+    label: 'Qwen Image 2.1 双图姿态迁移（人像+姿势）· 本机 int8 · Turbo 4步',
+    workflow: buildQwen21Workflow(false),
+    defaults: { promptNodeId: '9', portraitNodeId: '1', costumeNodeId: 'none', poseNodeId: '2', stitchedNodeId: 'none' },
   },
 }
 

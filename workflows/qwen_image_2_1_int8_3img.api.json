@@ -5,26 +5,35 @@
     },
     "class_type": "LoadImage",
     "_meta": {
-      "title": "图2：人物/服装参考图 (Person)"
+      "title": "图1：人像参考 (Portrait)"
     }
   },
   "2": {
     "inputs": {
-      "image": "pose_reference.png"
+      "image": "costume_ref.png"
     },
     "class_type": "LoadImage",
     "_meta": {
-      "title": "图1：姿势参考图 (Pose)"
+      "title": "图2：服装参考 (Costume)"
+    }
+  },
+  "3": {
+    "inputs": {
+      "image": "pose_ref.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "图3：姿势参考 (Pose)"
     }
   },
   "4": {
     "inputs": {
-      "unet_name": "image2image/qwen_image_2.1_bf16.safetensors",
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
       "weight_dtype": "default"
     },
     "class_type": "UNETLoader",
     "_meta": {
-      "title": "加载 Qwen Image 2.1 基础模型"
+      "title": "加载 Qwen Image 2.1 扩散模型 (int8)"
     }
   },
   "5": {
@@ -33,12 +42,12 @@
         "4",
         0
       ],
-      "lora_name": "qwen2.1/动作编辑VNCCS_QI2_PoseStudioV2_3294845.safetensors",
+      "lora_name": "VNCCS_QI2_PoseStudioV2.safetensors",
       "strength_model": 1
     },
     "class_type": "LoraLoaderModelOnly",
     "_meta": {
-      "title": "加载姿态编辑 LoRA 适配器 (Qwen 2.1 专用)"
+      "title": "加载姿态编辑 LoRA (VNCCS PoseStudioV2)"
     }
   },
   "6": {
@@ -46,7 +55,7 @@
       "device": "auto",
       "dtype": "default",
       "model": [
-        "5",
+        "13",
         0
       ]
     },
@@ -57,18 +66,18 @@
   },
   "7": {
     "inputs": {
-      "clip_name": "text_encoders/qwen3vl_8b_bf16.safetensors",
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
       "type": "qwen_image",
       "device": "default"
     },
     "class_type": "CLIPLoader",
     "_meta": {
-      "title": "加载 Qwen3-VL 8B 编码器"
+      "title": "加载 Qwen3-VL 8B 编码器 (int8)"
     }
   },
   "8": {
     "inputs": {
-      "vae_name": "vae/qwen_image_2.1_vae_bf16.safetensors"
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
     },
     "class_type": "VAELoader",
     "_meta": {
@@ -89,11 +98,15 @@
         0
       ],
       "images.image_1": [
-        "2",
+        "1",
         0
       ],
       "images.image_2": [
-        "1",
+        "2",
+        0
+      ],
+      "images.image_3": [
+        "3",
         0
       ]
     },
@@ -105,7 +118,7 @@
   "10": {
     "inputs": {
       "seed": 20261031,
-      "steps": 25,
+      "steps": 4,
       "cfg": 1,
       "sampler_name": "euler",
       "scheduler": "simple",
@@ -159,6 +172,20 @@
     "class_type": "SaveImage",
     "_meta": {
       "title": "保存生成结果"
+    }
+  },
+  "13": {
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "lora_name": "Qwen\\Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors",
+      "strength_model": 1
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "加载 Turbo 4 步加速 LoRA (viggle r64)"
     }
   }
 }
