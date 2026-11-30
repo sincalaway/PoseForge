@@ -125,6 +125,27 @@ git clone --depth 1 https://github.com/sincalaway/PoseForge.git PoseForge
 
 日常换端口不用改代码：在「API 接口配置 → 本地 ComfyUI」或合成台里把地址改成 `http://127.0.0.1:<端口>`（例如 `http://127.0.0.1:8188`），点「检测连接」即可，设置保存在当前浏览器。
 
+ComfyUI 端口和跨域由**启动参数**决定，改法：
+
+- **ComfyUI Desktop**：实例管理 → 当前实例 → **启动参数**，改完点 **Restart to apply changes** 重启。
+- **便携版**：编辑 `run_nvidia_gpu.bat`（或 `run_cpu.bat`），把参数加在 `main.py` 后面。
+- **源码版**：`python main.py <参数>`。
+
+常用参数：
+
+```bash
+# 指定端口 8188，并只允许本站跨域访问（推荐）
+--enable-manager --port 8188 --enable-cors-header https://ai-pose-gallery-zh.sincalwow-361.workers.dev
+
+# 允许任意来源跨域（仅本机自用，不要暴露到公网）
+--enable-manager --port 8188 --enable-cors-header *
+
+# 局域网其他设备访问时再加
+--listen 0.0.0.0
+```
+
+`--port` 改了之后，网页里的 ComfyUI 地址也要改成同一个端口。`--enable-cors-header` 只能填一个来源，换了前端域名要同步改。
+
 需要改**默认端口**时，改这几处：
 
 | 位置 | 作用 |
