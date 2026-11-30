@@ -114,7 +114,8 @@ function migrateComfy(
     })
   }
   const nextProvider = { ...provider }
-  if (!nextProvider.baseUrl.trim() || LEGACY_COMFY_BASE_URLS.includes(nextProvider.baseUrl.trim())) {
+  // 仅 v1 配置才把 8188 视为旧默认；之后用户自己填的 8188 不能被迁移覆盖
+  if (!nextProvider.baseUrl.trim() || ((params.configVersion ?? 1) < 2 && LEGACY_COMFY_BASE_URLS.includes(nextProvider.baseUrl.trim()))) {
     nextProvider.baseUrl = PROVIDER_META.comfyui.defaultBaseUrl
   }
   if (!PROVIDER_META.comfyui.models.some((m) => m.value === nextProvider.model)) {
