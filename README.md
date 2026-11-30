@@ -76,8 +76,8 @@
 | T8 姿势深度图（与 T8 姿势共享 ID） | — | 1,010 | — |
 | T8 人像 | 105 | 210 | — |
 | T8 服装 | 102 | 204 | — |
-| 证件照服装（goohai，128×180） | 168 | 336 | — |
-| 证件照发型（goohai，128×180） | 30 | 60 | — |
+| 证件照服装（goohai，512×720） | 168 | 336 | — |
+| 证件照发型（goohai，512×720） | 30 | 60 | — |
 | **合计** | **7,122** | **14,998** | **1,760** |
 
 本地 `img/` 与 `thumbs/` 各有 7,499 张文件（含 T8 新增 1,217 张、goohai 证件照 198 张）。新增的 PoseForge 集包含 73 张 900×1200 WebP 原图和对应缩略图；其中 PF-C-0007 正面图同时作为主图与视角图引用，只按一张图片计数。远程参考图依赖来源站点可用性，不属于本地镜像文件。
@@ -86,7 +86,7 @@
 
 ### 证件照服装与发型收录
 
-从 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（提交 `2a87be1`）的 `image/ID_Photo` 收录 168 套证件照服装（女士 48、男士 40、女童 24、男童 32、老年 24）和 30 款发型（女士 27、男士 3），在服装库「证件照」按钮和人像库「证件照发型」标签下单独分类。两张「蓬松通用」文字占位卡未收录。原图只有 128×180，已按原尺寸无损转为 WebP；每条素材附带源项目的中文描述，生图时会写进提示词弥补分辨率不足（已删去描述里的身材措辞）。数据位于 `data/costume-goohai-zh.json`、`data/portrait-goohai-zh.json`，图片位于 `img|thumbs/{costumes,portraits}/goohai/`，导入脚本 `scripts/import_goohai_idphoto.py`，来源记录见 [`data/goohai/source.json`](data/goohai/source.json)。源仓库采用 GPL-3.0 许可，再分发这批图片时请保留来源与许可说明。
+从 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（提交 `2a87be1`）的 `image/ID_Photo` 收录 168 套证件照服装（女士 48、男士 40、女童 24、男童 32、老年 24）和 30 款发型（女士 27、男士 3），在服装库「证件照」按钮和人像库「证件照发型」标签下单独分类。两张「蓬松通用」文字占位卡未收录。源图只有 128×180，已用 Real-ESRGAN x4plus 放大到 512×720（脚本 `scripts/upscale_goohai.py`，属于源图的衍生图）；每条素材附带源项目的中文描述，生图时会写进提示词补充细节（已删去描述里的身材措辞）。数据位于 `data/costume-goohai-zh.json`、`data/portrait-goohai-zh.json`，图片位于 `img|thumbs/{costumes,portraits}/goohai/`，导入脚本 `scripts/import_goohai_idphoto.py`，来源记录见 [`data/goohai/source.json`](data/goohai/source.json)。源仓库采用 GPL-3.0 许可，再分发这批图片时请保留来源与许可说明。
 
 ## ComfyUI 使用方式
 

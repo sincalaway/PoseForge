@@ -6,7 +6,7 @@
   "license": "GPL-3.0 (repository license; applies to these images as distributed there)",
   "costume_count": 168,
   "hairstyle_count": 30,
-  "dimensions": "128x180 (original size, converted losslessly to WebP)",
+  "dimensions": "512x720 (128x180 originals upscaled 4x with Real-ESRGAN x4plus via scripts/upscale_goohai.py; thumbs 300px wide)",
   "skipped": [
     "6. 发型_女士/01.jpg (text placeholder)",
     "7. 发型_男士/01.jpg (text placeholder)"
