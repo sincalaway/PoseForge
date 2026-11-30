@@ -14,6 +14,7 @@ export const COSTUME_SOURCES = [
   { id: 'charadb', label: 'たき AI · CharaDB', url: 'https://github.com/taki-ttt/charadb/blob/main/LICENSE', notice: '仅供参考，须遵守原作者限制；请阅读来源条款。' },
   { id: 'shisei', label: 'Shisei · 中国历代', url: 'https://github.com/wquguru/shisei', notice: 'wquguru 的 AI 生成服装参考，CC0；标注来源。并非专业历史服饰复原。' },
   { id: 'poseforge', label: 'PoseForge · sincalaway', url: 'https://github.com/sincalaway/PoseForge', notice: '用户确认此批图片仅可在 PoseForge 公开仓库展示与分发，不构成通用开放许可；原图来源 URL 未提供。' },
+  { id: 'goohai', label: 'Goohai · 证件照', url: 'https://github.com/goohai/Goohaitools-comfyui', notice: 'goohai/Goohaitools-comfyui 的证件照服装参考（GPL-3.0），原图仅 128×180，生成时会附带文字描述。' },
   { id: 't8', label: 'T8 · AI Pose Workbench', url: 'https://github.com/T8mars/AI-Pose-Workbench-T8', notice: 'T8 系统原创素材，经去重后收录；著作权归原作者，未声明开放许可，请勿商用或再分发。' },
 ] as const
 

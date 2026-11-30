@@ -1,0 +1,15 @@
+{
+  "dataset": "Goohaitools-comfyui ID_Photo outfits and hairstyles",
+  "repository_url": "https://github.com/goohai/Goohaitools-comfyui",
+  "path": "image/ID_Photo",
+  "revision": "2a87be1a23f5df507f4283806819a623c17268e9",
+  "license": "GPL-3.0 (repository license; applies to these images as distributed there)",
+  "costume_count": 168,
+  "hairstyle_count": 30,
+  "dimensions": "128x180 (original size, converted losslessly to WebP)",
+  "skipped": [
+    "6. 发型_女士/01.jpg (text placeholder)",
+    "7. 发型_男士/01.jpg (text placeholder)"
+  ],
+  "notes": "Descriptions come from id_photo_data.json; body-shape phrases were removed."
+}

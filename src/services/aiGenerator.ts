@@ -213,8 +213,9 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   })
 
   if (recipe.portrait) {
-    const hairDesc =
-      recipe.portrait.发型名称 && recipe.portrait.发型名称 !== '标准基础款'
+    const hairDesc = recipe.portrait.描述
+      ? recipe.portrait.描述.replace(/[。.]$/, '')
+      : recipe.portrait.发型名称 && recipe.portrait.发型名称 !== '标准基础款'
         ? recipe.portrait.标题
         : recipe.portrait.发长
     const skin = '人物的肤色必须与图一人物一致，所有裸露皮肤（包括服装镂空处露出的皮肤）必须与脸部肤色统一，统一后的肤色与质感按风格要求呈现。'
@@ -231,7 +232,9 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     clauses.push(
       recipe.costume.source === 'upload'
         ? `• 服装：让人物穿上图${idx}中展示的整套服装和配饰，每件单品的颜色、款式、面料与配饰都以图${idx}为准。`
-        : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${recipe.costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
+        : recipe.costume.描述
+          ? `• 服装：让人物穿上图${idx}中展示的服装和配饰，服装细节：${recipe.costume.描述}颜色与款式以图${idx}为准，图${idx}分辨率较低时按文字细节补全面料与纹理；只换服装，不复制图${idx}人物的脸、发型和背景。`
+          : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${recipe.costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
     )
     idx++
   }

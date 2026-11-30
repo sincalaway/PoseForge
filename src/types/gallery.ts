@@ -33,7 +33,9 @@ export interface CostumeView {
 }
 
 export interface CostumeItem {
-  source?: 'upload' | 'charadb' | 'gia-anime' | 'shisei' | 'poseforge' | 't8'
+  source?: 'upload' | 'charadb' | 'gia-anime' | 'shisei' | 'poseforge' | 't8' | 'goohai'
+  /** 详细文字描述（如 goohai 证件照素材），会写进生图提示词 */
+  描述?: string
   views?: CostumeView[]
   selectedView?: string
   一级分类?: '现实' | '二次元'
@@ -53,7 +55,9 @@ export interface CostumeItem {
 }
 
 export interface PortraitItem {
-  source?: 'upload' | 't8'
+  source?: 'upload' | 't8' | 'goohai'
+  /** 发型详细描述（goohai 证件照发型） */
+  描述?: string
   id: string
   分区: string
   发长: string

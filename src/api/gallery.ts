@@ -35,6 +35,13 @@ export function isT8Item(item: { source?: string }): boolean {
   return item.source === T8_SOURCE
 }
 
+/** goohai/Goohaitools-comfyui 证件照服装与发型 */
+export const GOOHAI_SOURCE = 'goohai'
+
+export function isGoohaiItem(item: { source?: string }): boolean {
+  return item.source === GOOHAI_SOURCE
+}
+
 export function isT8PoseGroup(group: PoseGroup): boolean {
   return group.items.some(isT8Item)
 }
@@ -117,7 +124,7 @@ export const costumesQuery = queryOptions({
   queryKey: ['gallery', 'costumes'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json', '/data/costume-poseforge-zh.json?v=ad21f91', '/data/costume-t8-zh.json'].map(async (url) => {
+    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json', '/data/costume-poseforge-zh.json?v=ad21f91', '/data/costume-t8-zh.json', '/data/costume-goohai-zh.json'].map(async (url) => {
       const res = await fetch(url, { cache: 'no-cache' })
       if (!res.ok) throw new Error(`加载服装数据失败: HTTP ${res.status}`)
       return (await res.json()) as CostumeItem[]
@@ -130,7 +137,7 @@ export const portraitsQuery = queryOptions({
   queryKey: ['gallery', 'portraits'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/portrait-zh.json', '/data/portrait-t8-zh.json'].map(async (url) => {
+    const lists = await Promise.all(['/data/portrait-zh.json', '/data/portrait-t8-zh.json', '/data/portrait-goohai-zh.json'].map(async (url) => {
       const res = await fetch(url, { cache: 'no-cache' })
       if (!res.ok) throw new Error(`加载人像数据失败: HTTP ${res.status}`)
       return (await res.json()) as PortraitItem[]

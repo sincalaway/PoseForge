@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/notifications'
-import { isT8Item, portraitsQuery } from '@/api/gallery'
+import { isGoohaiItem, isT8Item, portraitsQuery } from '@/api/gallery'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -45,22 +45,23 @@ function PortraitsPage() {
   const [hair, setHair] = useState('')
   const [styleName, setStyleName] = useState('all')
   const [onlyHot, setOnlyHot] = useState(false)
-  const [onlyT8, setOnlyT8] = useState(false)
+  const [onlySource, setOnlySource] = useState<'' | 't8' | 'goohai'>('')
   const t8Count = useMemo(() => portraits.filter(isT8Item).length, [portraits])
+  const goohaiCount = useMemo(() => portraits.filter(isGoohaiItem).length, [portraits])
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(60)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
 
   const styleOptions = useMemo(() => {
-    const sub = portraits.filter((p) => (!onlyT8 || isT8Item(p)) && (!section || p.分区 === section) && (!hair || p.发长 === hair))
+    const sub = portraits.filter((p) => (!onlySource || p.source === onlySource) && (!section || p.分区 === section) && (!hair || p.发长 === hair))
     return [...new Set(sub.map((p) => p.发型名称).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'))
-  }, [portraits, onlyT8, section, hair])
+  }, [portraits, onlySource, section, hair])
 
   const q = query.trim().toLowerCase()
 
   const filtered = useMemo(() => {
     return portraits.filter((item) => {
-      if (onlyT8 && !isT8Item(item)) return false
+      if (onlySource && item.source !== onlySource) return false
       if (section && item.分区 !== section) return false
       if (hair && item.发长 !== hair) return false
       if (styleName !== 'all' && item.发型名称 !== styleName) return false
@@ -68,7 +69,7 @@ function PortraitsPage() {
       if (q && !`${item.检索} ${localSearchText([item.分区, item.发长, item.发型名称, item.标题])}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [portraits, onlyT8, section, hair, styleName, onlyHot, q])
+  }, [portraits, onlySource, section, hair, styleName, onlyHot, q])
 
   const currentItem = viewerIndex !== null ? filtered[viewerIndex] : null
 
@@ -111,13 +112,13 @@ function PortraitsPage() {
           onClick={() => {
             setSection('')
             setHair('')
-            setOnlyT8(false)
+            setOnlySource('')
             setStyleName('all')
             setShown(60)
           }}
           className={cn(
             'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
-            section === '' && hair === '' && !onlyT8
+            section === '' && hair === '' && !onlySource
               ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-muted-foreground hover:text-foreground'
           )}
@@ -128,17 +129,34 @@ function PortraitsPage() {
           <button
             type="button"
             onClick={() => {
-              setOnlyT8((v) => !v)
+              setOnlySource((v) => (v === 't8' ? '' : 't8'))
               setStyleName('all')
               setShown(60)
             }}
             title={t('T8 · AI Pose Workbench 原创人像素材')}
             className={cn(
               'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
-              onlyT8 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+              onlySource === 't8' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
             )}
           >
             T8 ({t8Count})
+          </button>
+        )}
+        {goohaiCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setOnlySource((v) => (v === 'goohai' ? '' : 'goohai'))
+              setStyleName('all')
+              setShown(60)
+            }}
+            title={t('Goohai · 证件照发型（GPL-3.0）')}
+            className={cn(
+              'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+              onlySource === 'goohai' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t('证件照发型')} ({goohaiCount})
           </button>
         )}
         {(['正脸参考', '造型氛围'] as const).map((sec) => {
@@ -229,7 +247,7 @@ function PortraitsPage() {
             setHair('')
             setStyleName('all')
             setOnlyHot(false)
-            setOnlyT8(false)
+            setOnlySource('')
             setQuery('')
             setShown(60)
           }}
