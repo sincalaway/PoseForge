@@ -67,10 +67,20 @@ test('stored configs using removed or renamed presets fall back to the default m
     assert.equal(cfg.comfyuiParams.workflowPreset, DEFAULT_COMFY_PRESET)
     assert.equal(cfg.comfyuiParams.promptNodeId, '8')
     assert.equal(cfg.comfyuiParams.workflowJson, JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2))
-    assert.equal(cfg.comfyuiParams.configVersion, 5)
+    assert.equal(cfg.comfyuiParams.configVersion, 6)
     assert.equal(cfg.providers.comfyui.model, 'qwen_image_2.1')
   }
   const custom = mergeStoredConfig({ comfyuiParams: { workflowPreset: 'custom', workflowJson: '{"mine":true}', configVersion: 4 } })
   assert.equal(custom.comfyuiParams.workflowPreset, 'custom')
   assert.equal(custom.comfyuiParams.workflowJson, '{"mine":true}')
+})
+
+test('v6 migration moves the old default ComfyUI port 8000 to 8188 but keeps custom addresses', async () => {
+  const { mergeStoredConfig } = await import('../src/store/studioConfig')
+  const moved = mergeStoredConfig({ providers: { comfyui: { baseUrl: 'http://127.0.0.1:8000' } }, comfyuiParams: { workflowPreset: 'qwen21_multiref', configVersion: 5 } })
+  assert.equal(moved.providers.comfyui.baseUrl, 'http://127.0.0.1:8188')
+  const kept = mergeStoredConfig({ providers: { comfyui: { baseUrl: 'http://192.168.1.5:9000' } }, comfyuiParams: { workflowPreset: 'qwen21_multiref', configVersion: 5 } })
+  assert.equal(kept.providers.comfyui.baseUrl, 'http://192.168.1.5:9000')
+  const user8188 = mergeStoredConfig({ providers: { comfyui: { baseUrl: 'http://127.0.0.1:8188' } }, comfyuiParams: { workflowPreset: 'qwen21_multiref', configVersion: 5 } })
+  assert.equal(user8188.providers.comfyui.baseUrl, 'http://127.0.0.1:8188')
 })

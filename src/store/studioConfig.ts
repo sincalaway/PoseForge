@@ -2,7 +2,7 @@ import type { ApiConfig, ImageProviderId } from '@/types/gallery'
 import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES, LEGACY_COMFY_PRESET_IDS } from '@/services/aiGenerator'
 import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
 
-const COMFY_CONFIG_VERSION = 5
+const COMFY_CONFIG_VERSION = 6
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
   provider === 'qwen' || provider === 'doubao' || provider === 'pollinations' || provider === 'modelscope' || provider === 'pixai'
@@ -116,6 +116,10 @@ function migrateComfy(
   const nextProvider = { ...provider }
   // 仅 v1 配置才把 8188 视为旧默认；之后用户自己填的 8188 不能被迁移覆盖
   if (!nextProvider.baseUrl.trim() || ((params.configVersion ?? 1) < 2 && LEGACY_COMFY_BASE_URLS.includes(nextProvider.baseUrl.trim()))) {
+    nextProvider.baseUrl = PROVIDER_META.comfyui.defaultBaseUrl
+  }
+  // v5 → v6：默认端口改为 8188；仅迁移仍是旧默认 8000 的配置
+  if ((params.configVersion ?? 1) < 6 && ['http://127.0.0.1:8000', 'http://localhost:8000'].includes(nextProvider.baseUrl.trim().replace(/\/+$/, ''))) {
     nextProvider.baseUrl = PROVIDER_META.comfyui.defaultBaseUrl
   }
   if (!PROVIDER_META.comfyui.models.some((m) => m.value === nextProvider.model)) {

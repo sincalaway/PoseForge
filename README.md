@@ -150,9 +150,9 @@ ComfyUI 端口和跨域由**启动参数**决定，改法：
 
 | 位置 | 作用 |
 |---|---|
-| `src/services/aiGenerator.ts` → `defaultComfyBaseUrl()` | 线上站点的默认 ComfyUI 地址（当前 `http://127.0.0.1:8000`） |
-| `src/services/aiGenerator.ts` → `comfyCandidateUrls()` | 「检测连接」失败后自动尝试的地址列表（当前 8000、8188） |
-| `vite.config.ts` → `COMFYUI_URL` | 本地 `pnpm dev` 时 `/comfy` 代理指向的地址；也可用环境变量 `COMFYUI_URL=http://127.0.0.1:8188 pnpm dev` 覆盖 |
+| `src/services/aiGenerator.ts` → `defaultComfyBaseUrl()` | 线上站点的默认 ComfyUI 地址（当前 `http://127.0.0.1:8188`） |
+| `src/services/aiGenerator.ts` → `comfyCandidateUrls()` | 「检测连接」失败后自动尝试的地址列表（当前 8188、8000） |
+| `vite.config.ts` → `COMFYUI_URL` | 本地 `pnpm dev` 时 `/comfy` 代理指向的地址（当前 8188）；也可用环境变量 `COMFYUI_URL=http://127.0.0.1:8188 pnpm dev` 覆盖 |
 | `src/store/studioConfig.ts` → `LEGACY_COMFY_BASE_URLS` | 仅用于 v1 旧配置迁移；不要把自己常用的端口加进去，否则可能被重置 |
 | `src/routes/settings.tsx`、`src/routes/studio.tsx`、`src/i18n/locales/*.ts` | 提示文案里写到的端口（改默认端口时一并更新，en/th 键需与中文一致） |
 

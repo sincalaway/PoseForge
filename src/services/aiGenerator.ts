@@ -126,7 +126,7 @@ export const PROVIDER_META: Record<
     id: 'comfyui',
     name: '本地 ComfyUI',
     shortName: 'ComfyUI',
-    // 本地开发时走 /comfy 同源代理；线上站点直连 ComfyUI Desktop 默认端口 8000
+    // 本地开发时走 /comfy 同源代理；线上站点默认直连 127.0.0.1:8188
     defaultBaseUrl: defaultComfyBaseUrl(),
     docUrl: 'https://docs.comfy.org/essentials/comfyui_server',
     models: [
@@ -531,15 +531,15 @@ export function isLocalDevHost(): boolean {
 /** ComfyUI Desktop 默认端口 8000；便携版 / 源码版默认 8188 */
 // 注意：PROVIDER_META 在模块初始化时就会调用本函数，这里不能引用后面定义的 const
 export function defaultComfyBaseUrl(): string {
-  return isLocalDevHost() ? '/comfy' : 'http://127.0.0.1:8000'
+  return isLocalDevHost() ? '/comfy' : 'http://127.0.0.1:8188'
 }
 
 export function comfyCandidateUrls(current = ''): string[] {
   const list = [
     current.trim(),
     isLocalDevHost() ? defaultComfyBaseUrl() : '',
-    'http://127.0.0.1:8000',
     'http://127.0.0.1:8188',
+    'http://127.0.0.1:8000',
   ]
     .map((x) => x.replace(/\/+$/, ''))
     .filter(Boolean)
@@ -780,7 +780,7 @@ function describeComfyNetworkError(baseUrl: string, timedOut: boolean): string {
     return `[ComfyUI] 请求 ${baseUrl} 超时：ComfyUI 可能正忙或无响应，请查看 ComfyUI 终端日志。`
   }
   if (baseUrl.startsWith('/')) {
-    return `[ComfyUI] 本地代理 ${baseUrl} 无法连通 ComfyUI：请确认 ComfyUI 已启动，且端口与启动网页时的 COMFYUI_URL 一致（默认 http://127.0.0.1:8000）。`
+    return `[ComfyUI] 本地代理 ${baseUrl} 无法连通 ComfyUI：请确认 ComfyUI 已启动，且端口与启动网页时的 COMFYUI_URL 一致（默认 http://127.0.0.1:8188）。`
   }
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const reasons = [
