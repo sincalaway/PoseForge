@@ -1,5 +1,5 @@
 import { generateWithPixAi, PIXAI_MODELS, type PixAiTaskHandle, type PreparedPixAiGeneration } from './pixai'
-import type { ApiConfig, ExtraReferenceImage, ImageProviderId, RecipeState } from '@/types/gallery'
+import type { ApiConfig, ExtraReferenceImage, ImageProviderId, PoseItem, RecipeState } from '@/types/gallery'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
@@ -191,6 +191,13 @@ export const STYLE_PRESETS: Record<string, { label: string; prompt: string }> = 
 // 用自然语言逐项描述（人物 / 服装 / 姿势），实测比堆砌要点更能让多图编辑模型还原服装、避免照搬人体模型线条
 const PHOTO_STYLES = new Set(['realistic', 'fashion', 'film'])
 
+/** T8 姿势的「检索」字段内含逐句动作说明：id 名称 分类 说明 角度 T8 */
+function poseDetail(pose: PoseItem): string {
+  if (pose.source !== 't8') return ''
+  const parts = (pose.检索 || '').split(' ')
+  return parts.length > 5 ? parts.slice(3, -2).join(' ').trim() : ''
+}
+
 export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = []): string {
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
@@ -198,6 +205,7 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   const clauses: string[] = []
   let idx = 1
   let costumeIdx = 0
+  let poseIdx = 0
 
   workflowImages.filter((image) => image.role === 'character_sheet').forEach(() => {
     clauses.push('• 角色设定参考：提供的设定集展示同一角色的多个视角与细节，不是多个不同人物。保持角色的脸型、五官、发型、发色、肤色及服装配饰一致；只把它作为角色参考，成品布局遵循当前工作流的输出设置。')
@@ -232,11 +240,14 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     const body = isPhoto
       ? `最终画面中的人物是真人，皮肤真实自然${wear}`
       : `人物的肤色与质感按风格要求呈现${wear}`
+    const detail = poseDetail(recipe.pose)
+    const strict = `必须完整复现图${idx}的身体姿态：站、坐、蹲、跪或躺的状态，躯干朝向与重心，头部角度，双臂双手和双腿双脚的位置都与图${idx}一致；图${idx}中的椅子、凳子、台阶等支撑道具一并保留，转成真实场景中的对应物件。${detail ? `动作说明：${detail}。` : ''}`
     clauses.push(
       recipe.pose.source === 'upload'
-        ? `• 姿势：按照图${idx}中的人物动作和镜头角度摆姿势；仅参考姿势与构图，不复制图${idx}人物的外观与服装，${body}。`
-        : `• 姿势：按照图${idx}中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}）；图${idx}只是动作示意，${body}。`
+        ? `• 姿势：按照图${idx}中的人物动作和镜头角度摆姿势；仅参考姿势与构图，不复制图${idx}人物的外观与服装，${body}。${strict}`
+        : `• 姿势：按照图${idx}中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}）；图${idx}只是动作示意，${body}。${strict}`
     )
+    poseIdx = idx
     idx++
   }
   if (faceless) {
@@ -263,6 +274,9 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   ]
   if (styleInfo.prompt) {
     lines.push(`• 风格：${styleInfo.prompt}${styleInfo.prompt.includes('\n') ? '\n\n' : ' '}${faceless ? '人物比例协调，手部自然，脸部无五官，光影统一。' : '人物比例协调，手部与五官自然，光影统一。'}`)
+  }
+  if (poseIdx && styleInfo.prompt) {
+    lines.push(`• 姿势优先：风格中的身材、体态与构图描述只用于调整画质、光影和身材气质，不得改变图${poseIdx}的姿势；参考是坐姿或其他非站立动作时，照原样呈现，不要改成站姿。`)
   }
   lines.push('画面中没有任何文字、标志或水印。')
   return lines.join('\n')
