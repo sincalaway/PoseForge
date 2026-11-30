@@ -649,7 +649,7 @@ function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
   return wf
 }
 
-export const DEFAULT_COMFY_PRESET: ComfyPresetId = 'qwen2509_3img'
+export const DEFAULT_COMFY_PRESET: ComfyPresetId = 'qwen21_multiref'
 
 export const COMFYUI_WORKFLOW_TEMPLATES: Record<
   ComfyPresetId,

@@ -2,7 +2,7 @@ import type { ApiConfig, ImageProviderId } from '@/types/gallery'
 import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES } from '@/services/aiGenerator'
 import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
 
-const COMFY_CONFIG_VERSION = 3
+const COMFY_CONFIG_VERSION = 4
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
   provider === 'qwen' || provider === 'doubao' || provider === 'pollinations' || provider === 'modelscope' || provider === 'pixai'
@@ -106,6 +106,19 @@ function migrateComfy(
   if ((params.configVersion ?? 1) >= COMFY_CONFIG_VERSION) return { provider, params }
   const nextParams = { ...params, configVersion: COMFY_CONFIG_VERSION }
   if (params.workflowPreset === 'qwen21_3img' || params.workflowPreset === 'qwen21_2img') {
+    Object.assign(nextParams, {
+      workflowPreset: DEFAULT_COMFY_PRESET,
+      workflowJson: JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2),
+      ...COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].defaults,
+    })
+  }
+  // v3 → v4：默认模板改为已验证的 Qwen Image 2.1 多图编辑；仅迁移仍使用旧默认且未改动工作流的配置
+  const legacyDefault = COMFYUI_WORKFLOW_TEMPLATES.qwen2509_3img
+  if (
+    (params.configVersion ?? 1) < 4 &&
+    params.workflowPreset === 'qwen2509_3img' &&
+    params.workflowJson === JSON.stringify(legacyDefault.workflow, null, 2)
+  ) {
     Object.assign(nextParams, {
       workflowPreset: DEFAULT_COMFY_PRESET,
       workflowJson: JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2),
