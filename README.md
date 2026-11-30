@@ -97,6 +97,16 @@ git clone --depth 1 https://github.com/sincalaway/PoseForge.git PoseForge
 
 重启 ComfyUI 后，在画布空白处右键打开 **「AI角色三合一参考图集」** 节点分类。插件提供姿势、服装、人像和三合一配方节点；姿势与配方节点可切换素体白模或深度图，配方节点可组合参考图并输出图片张量与提示词。
 
+插件文件位置：
+
+| 路径 | 作用 |
+|---|---|
+| `__init__.py`（仓库根目录） | ComfyUI 节点入口，注册节点、路由和前端扩展 |
+| `comfyui_plugin/nodes.py` | 四个节点：`PoseGalleryNode`（AI 姿势参考图）、`CostumeGalleryNode`（AI 服装参考图）、`PortraitGalleryNode`（AI 人像参考图）、`CharacterRecipeNode`（AI 角色三合一合成配方） |
+| `comfyui_plugin/routes.py` | 节点读取图库数据的后端接口（含 T8 等扩展数据文件） |
+| `comfyui_plugin/web/` | 画布端扩展脚本和样式 |
+| `workflows/` | 合成台内置预设的 API 格式工作流 JSON |
+
 ### 从网页合成台调用本机 ComfyUI
 
 - **本地开发与预览：** Vite 已配置 `/comfy` 同源代理，默认转发到 ComfyUI Desktop 的 `http://127.0.0.1:8000`。服务地址不同时，可设置 `COMFYUI_URL`：
