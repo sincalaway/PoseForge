@@ -48,7 +48,7 @@ test('int8 presets chain PoseStudio and Turbo 4-step LoRAs before the sampler', 
   for (const id of ['qwen21_int8_3img', 'qwen21_int8_2img'] as const) {
     const wf = COMFYUI_WORKFLOW_TEMPLATES[id].workflow as Record<string, { inputs: Record<string, any> }>
     assert.equal(wf['4'].inputs.unet_name, 'qwen_image_2.1_int8_convrot.safetensors')
-    assert.equal(wf['5'].inputs.lora_name, 'VNCCS_QI2_PoseStudioV2.safetensors')
+    assert.equal(wf['5'].inputs.lora_name, 'VNCCS_QI2_PoseStudioV3.safetensors')
     assert.deepEqual(wf['13'].inputs.model, ['5', 0])
     assert.equal(wf['13'].inputs.lora_name, 'Qwen\\Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors')
     assert.deepEqual(wf['6'].inputs.model, ['13', 0])

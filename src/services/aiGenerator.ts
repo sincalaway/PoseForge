@@ -547,7 +547,7 @@ export function comfyCandidateUrls(current = ''): string[] {
 }
 
 // Qwen Image 2.1 本机 int8 预设：模型文件与已实测的 qwen21_multiref 相同，
-// 另串联 VNCCS PoseStudioV2 姿态 LoRA → viggle Turbo 4 步加速 LoRA（尚未实测）
+// 另串联 VNCCS PoseStudioV3 姿态 LoRA → viggle Turbo 4 步加速 LoRA（尚未实测）
 function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
   const wf: ComfyWorkflow = {
     '1': {
@@ -563,11 +563,11 @@ function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
     '5': {
       inputs: {
         model: ['4', 0],
-        lora_name: 'VNCCS_QI2_PoseStudioV2.safetensors',
+        lora_name: 'VNCCS_QI2_PoseStudioV3.safetensors',
         strength_model: 1.0,
       },
       class_type: 'LoraLoaderModelOnly',
-      _meta: { title: '加载姿态编辑 LoRA (VNCCS PoseStudioV2)' },
+      _meta: { title: '加载姿态编辑 LoRA (VNCCS PoseStudioV3)' },
     },
     '13': {
       inputs: {

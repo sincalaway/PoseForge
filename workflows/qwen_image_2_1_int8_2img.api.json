@@ -33,12 +33,12 @@
         "4",
         0
       ],
-      "lora_name": "VNCCS_QI2_PoseStudioV2.safetensors",
+      "lora_name": "VNCCS_QI2_PoseStudioV3.safetensors",
       "strength_model": 1
     },
     "class_type": "LoraLoaderModelOnly",
     "_meta": {
-      "title": "加载姿态编辑 LoRA (VNCCS PoseStudioV2)"
+      "title": "加载姿态编辑 LoRA (VNCCS PoseStudioV3)"
     }
   },
   "6": {
