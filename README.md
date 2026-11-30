@@ -121,6 +121,22 @@ git clone --depth 1 https://github.com/sincalaway/PoseForge.git PoseForge
 
 在应用「接口配置」中选择 **本地 ComfyUI**，即可检测连接、导入 API 工作流 JSON、绑定图片/提示词节点并设置参数。Qwen Image 2.1 多参考预设仍依赖本机对应模型和节点。详见 [ComfyUI 本地指南](docs/comfyui-local.md) 与 [工作流参数指南](docs/comfyui-workflow-parameters.md)。
 
+### 修改 ComfyUI 端口
+
+日常换端口不用改代码：在「API 接口配置 → 本地 ComfyUI」或合成台里把地址改成 `http://127.0.0.1:<端口>`（例如 `http://127.0.0.1:8188`），点「检测连接」即可，设置保存在当前浏览器。
+
+需要改**默认端口**时，改这几处：
+
+| 位置 | 作用 |
+|---|---|
+| `src/services/aiGenerator.ts` → `defaultComfyBaseUrl()` | 线上站点的默认 ComfyUI 地址（当前 `http://127.0.0.1:8000`） |
+| `src/services/aiGenerator.ts` → `comfyCandidateUrls()` | 「检测连接」失败后自动尝试的地址列表（当前 8000、8188） |
+| `vite.config.ts` → `COMFYUI_URL` | 本地 `pnpm dev` 时 `/comfy` 代理指向的地址；也可用环境变量 `COMFYUI_URL=http://127.0.0.1:8188 pnpm dev` 覆盖 |
+| `src/store/studioConfig.ts` → `LEGACY_COMFY_BASE_URLS` | 仅用于 v1 旧配置迁移；不要把自己常用的端口加进去，否则可能被重置 |
+| `src/routes/settings.tsx`、`src/routes/studio.tsx`、`src/i18n/locales/*.ts` | 提示文案里写到的端口（改默认端口时一并更新，en/th 键需与中文一致） |
+
+改完运行 `pnpm test` 和 `npx tsc -b`，推送 main 后自动部署。
+
 ## 本地开发
 
 需要 **Node.js `^20.19.0` 或 `>=22.12.0`**（Vite 8 要求）和 pnpm。仓库包含大量图片素材，克隆和构建会占用较多磁盘空间。
