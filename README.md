@@ -84,6 +84,8 @@
 
 ## ComfyUI 使用方式
 
+> 全部内置工作流的 API 格式 JSON 见 [`workflows/`](workflows/)，默认模板为已实测跑通的 Qwen Image 2.1 多图编辑。
+
 ### 在 ComfyUI 画布中使用图库节点
 
 将整个仓库克隆到 ComfyUI 的 `custom_nodes` 目录。插件会从仓库根目录读取图片和数据，因此不要只复制 `comfyui_plugin/` 子目录。
