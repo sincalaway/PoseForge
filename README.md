@@ -90,7 +90,7 @@
 
 ## ComfyUI 使用方式
 
-> 全部内置工作流的 API 格式 JSON 见 [`workflows/`](workflows/)：默认模板为已实测跑通的 Qwen Image 2.1 多图编辑（`qwen21_multiref`），另有本机 int8 + Turbo 4 步的三图合成 / 双图姿态迁移预设（`qwen21_int8_3img` / `qwen21_int8_2img`，尚未实测）。原 Qwen Image Edit 2509 预设已移除。
+> 全部内置工作流的 API 格式 JSON 见 [`workflows/`](workflows/)：默认模板为已实测跑通的 Qwen Image 2.1 多图编辑（`qwen21_multiref`），另有本机 int8 + Turbo 4 步的三图合成 / 双图姿态迁移预设（`qwen21_int8_3img` / `qwen21_int8_2img`，尚未实测），以及用 T8 深度图经 Qwen Image 2.1 Fun ControlNet Union 控制姿势的 `qwen21_depth` 预设（需 `models/model_patches/qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors`，尚未实测）。原 Qwen Image Edit 2509 预设已移除。
 
 ### 在 ComfyUI 画布中使用图库节点
 

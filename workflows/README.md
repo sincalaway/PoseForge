@@ -7,6 +7,7 @@
 | `qwen_image_2_1_multiref.api.json` | `qwen21_multiref` | Qwen Image 2.1 多图编辑（人像+服装+姿势）· **默认，已实测跑通** | #1 | #2 | #3 | #8 | qwen_image_2.1_int8_convrot、qwen3vl_8b_int8_convrot、qwen_image_2.1_vae_bf16（无 LoRA，25 步） |
 | `qwen_image_2_1_int8_3img.api.json` | `qwen21_int8_3img` | Qwen Image 2.1 三图合成（人像+服装+姿势）· 本机 int8 · Turbo 4步 | #1 | #2 | #3 | #9 | 同上 + VNCCS PoseStudioV3 LoRA（#5）+ viggle Turbo 4step r64 LoRA（#13），4 步 / cfg 1 |
 | `qwen_image_2_1_int8_2img.api.json` | `qwen21_int8_2img` | Qwen Image 2.1 双图姿态迁移（人像+姿势）· 本机 int8 · Turbo 4步 | #1 | — | #2 | #9 | 同上 |
+| `qwen_image_2_1_depth_controlnet.api.json` | `qwen21_depth` | Qwen Image 2.1 深度图控制姿势（人像+服装+T8 深度图）· Fun ControlNet | #1 | #2 | #3（深度图） | #8 | 与默认多图编辑相同的三个模型 + Fun ControlNet Union int8（#18），强度 0.8，25 步 |
 
 模型文件（均直接放在对应目录根下，无子文件夹）：
 
@@ -16,11 +17,15 @@
 | 文本/视觉编码器 | `qwen3vl_8b_int8_convrot.safetensors`（CLIPLoader，type `qwen_image`） | `models/text_encoders` |
 | VAE | `qwen_image_2.1_vae_bf16.safetensors` | `models/vae` |
 | 姿态 LoRA（仅 int8 三图/双图） | `VNCCS_QI2_PoseStudioV3.safetensors` | `models/loras/`（根目录） |
+| 深度 ControlNet（仅 `qwen21_depth`） | `qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors`（3.78 GB，[Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/model_patches/qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors)，也可从 ModelScope 同名仓库下载） | `models/model_patches` |
 | 加速 LoRA（仅 int8 三图/双图） | `Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors` | `models/loras/Qwen/` |
 
 int8 三图 / 双图预设的模型链：`UNETLoader(#4) → LoraLoaderModelOnly PoseStudioV3(#5, 1.0) → LoraLoaderModelOnly Turbo 4step r64(#13, 1.0) → QwenImage21Cache(#6) → KSampler(#10, 4 步, cfg 1.0, euler / simple)`。
 
+深度图预设的模型链：`UNETLoader(#4) → QwenImageDiffsynthControlnet(#19, 深度图, 强度 0.8) → QwenImage21Cache(#5) → KSampler(#9, 25 步, cfg 1)`；深度图 `LoadImage(#3) → ImageScaleToTotalPixels(#15, 约 1MP, 32 对齐) → GetImageSize(#16) → EmptyLatentImage(#17)`，画布比例跟随深度图。
+
 说明：
+- **深度图预设（`qwen21_depth`）** 需要 ComfyUI v0.38.0 或更新（核心节点 `ModelPatchLoader`、`QwenImageDiffsynthControlnet`，无需装插件）。合成台会自动把所选图库姿势换成它的深度图上传（T8 姿势用 `img/depth/poses/t8/`），深度图不计入提示词里的「图N」编号，人像、服装仍是 `<image1>`、`<image2>`。上传的姿势照片没有深度图，此预设会提示改用多图编辑预设。姿势不够贴合可调高 #19 的 `strength`（最高约 1.0），手部扭曲可调低到 0.6～0.7。**尚未实测。**
 - **VNCCS PoseStudioV3 LoRA 需自行下载**，放到 `models/loras/` 根目录并命名为 `VNCCS_QI2_PoseStudioV3.safetensors`；若文件名或位置不同，请修改节点 #5 的 `lora_name`。
 - Turbo LoRA 的 `lora_name` 为 `Qwen\Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors`（Windows 路径分隔符；JSON 中写作 `Qwen\\...`）。Linux / macOS 上的 ComfyUI 请改为 `Qwen/...`。
 - 想要更高质量可改用 6 步版 Turbo LoRA：把节点 #13 的 `lora_name` 换成 `Qwen\Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors` 或 `Qwen\Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r256.safetensors`，并把节点 #10 的 `steps` 改为 6。

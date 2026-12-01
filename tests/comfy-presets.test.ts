@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_COMFY_PRESET, LEGACY_COMFY_PRESET_IDS } from '../src/services/aiGenerator'
+import { COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_COMFY_PRESET, LEGACY_COMFY_PRESET_IDS, buildRecipePrompt, isPoseDepthControlWorkflow } from '../src/services/aiGenerator'
 
 const root = join(import.meta.dirname, '..')
 
@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '..')
 const OUTPUTS: Record<string, number> = {
   LoadImage: 2, UNETLoader: 1, LoraLoaderModelOnly: 1, QwenImage21Cache: 1, CLIPLoader: 1, VAELoader: 1,
   TextEncodeQwenImage21: 3, KSampler: 1, VAEDecode: 1, SaveImage: 0, ResolutionSelector: 2, EmptyLatentImage: 1,
-  ComfySwitchNode: 1,
+  ComfySwitchNode: 1, ImageScaleToTotalPixels: 1, GetImageSize: 3, ModelPatchLoader: 1, QwenImageDiffsynthControlnet: 1,
 }
 
 test('every built-in ComfyUI preset links only to existing nodes and outputs', () => {
@@ -36,6 +36,7 @@ test('exported workflow files match the built-in templates', () => {
     qwen21_multiref: 'workflows/qwen_image_2_1_multiref.api.json',
     qwen21_int8_3img: 'workflows/qwen_image_2_1_int8_3img.api.json',
     qwen21_int8_2img: 'workflows/qwen_image_2_1_int8_2img.api.json',
+    qwen21_depth: 'workflows/qwen_image_2_1_depth_controlnet.api.json',
   } as const
   assert.deepEqual(Object.keys(COMFYUI_WORKFLOW_TEMPLATES).sort(), Object.keys(files).sort())
   for (const [id, file] of Object.entries(files)) {
@@ -83,4 +84,32 @@ test('v6 migration moves the old default ComfyUI port 8000 to 8188 but keeps cus
   assert.equal(kept.providers.comfyui.baseUrl, 'http://192.168.1.5:9000')
   const user8188 = mergeStoredConfig({ providers: { comfyui: { baseUrl: 'http://127.0.0.1:8188' } }, comfyuiParams: { workflowPreset: 'qwen21_multiref', configVersion: 5 } })
   assert.equal(user8188.providers.comfyui.baseUrl, 'http://127.0.0.1:8188')
+})
+
+test('depth preset keeps the multiref models and routes the pose slot only into the Fun ControlNet', () => {
+  const multi = COMFYUI_WORKFLOW_TEMPLATES.qwen21_multiref.workflow as Record<string, { inputs: Record<string, any> }>
+  const tpl = COMFYUI_WORKFLOW_TEMPLATES.qwen21_depth
+  const wf = tpl.workflow as Record<string, { class_type: string; inputs: Record<string, any> }>
+  for (const id of ['4', '6', '7']) assert.deepEqual(wf[id].inputs, multi[id].inputs)
+  assert.equal(wf['18'].inputs.name, 'qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors')
+  assert.deepEqual(wf['19'].inputs.model, ['4', 0])
+  assert.deepEqual(wf['5'].inputs.model, ['19', 0])
+  assert.deepEqual(wf['9'].inputs.latent_image, ['17', 0])
+  assert.equal(wf['8'].inputs['images.image_3'], undefined)
+  assert.ok(isPoseDepthControlWorkflow(JSON.stringify(wf), tpl.defaults.poseNodeId))
+  assert.ok(!isPoseDepthControlWorkflow(JSON.stringify(multi), '3'))
+})
+
+test('depth-control prompt numbers only portrait and costume as reference images', () => {
+  const recipe = {
+    portrait: { id: 'p', source: 'upload', 标题: '人像', 发型名称: '', 发长: '' },
+    costume: { id: 'c', source: 'upload', 服装名称: '服装', 分类: '' },
+    pose: { id: 'x', source: 't8', 姿势名称: '踏台回望', 角度: '正面', 原图: 'img/poses/t8/a.png', 缩略图: '' },
+    extraImages: [],
+  } as any
+  const text = buildRecipePrompt(recipe, 'realistic', [], { poseDepthControl: true })
+  assert.match(text, /提供的 2 张参考图/)
+  assert.match(text, /姿势深度图控制（踏台回望，正面）/)
+  assert.doesNotMatch(text, /图3/)
+  assert.match(text, /不得改变深度图的姿势/)
 })

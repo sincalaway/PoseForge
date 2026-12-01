@@ -198,14 +198,19 @@ function poseDetail(pose: PoseItem): string {
   return parts.length > 5 ? parts.slice(3, -2).join(' ').trim() : ''
 }
 
-export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = []): string {
+export interface RecipePromptOptions {
+  /** 姿势图走深度 ControlNet，不作为编号参考图 */
+  poseDepthControl?: boolean
+}
+
+export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = [], options: RecipePromptOptions = {}): string {
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
   const faceless = !recipe.portrait && !workflowImages.some((image) => image.role === 'character_sheet') && Boolean(recipe.costume && recipe.pose)
   const clauses: string[] = []
   let idx = 1
   let costumeIdx = 0
-  let poseIdx = 0
+  let poseRef = ''
 
   workflowImages.filter((image) => image.role === 'character_sheet').forEach(() => {
     clauses.push('• 角色设定参考：提供的设定集展示同一角色的多个视角与细节，不是多个不同人物。保持角色的脸型、五官、发型、发色、肤色及服装配饰一致；只把它作为角色参考，成品布局遵循当前工作流的输出设置。')
@@ -244,14 +249,20 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
       ? `最终画面中的人物是真人，皮肤真实自然${wear}`
       : `人物的肤色与质感按风格要求呈现${wear}`
     const detail = poseDetail(recipe.pose)
+    if (options.poseDepthControl && recipe.pose.source !== 'upload') {
+      clauses.push(`• 姿势：人物的身体姿态、朝向与镜头构图由姿势深度图控制（${recipe.pose.姿势名称}，${recipe.pose.角度}），完整复现深度图中的站、坐、蹲、跪或躺的状态，躯干朝向与重心，头部角度，双臂双手和双腿双脚的位置；深度图里的椅子、凳子、台阶等支撑物转成真实场景中的对应物件，${body}。${detail ? `动作说明：${detail}。` : ''}`)
+      poseRef = '深度图'
+    }
     const strict = `必须完整复现图${idx}的身体姿态：站、坐、蹲、跪或躺的状态，躯干朝向与重心，头部角度，双臂双手和双腿双脚的位置都与图${idx}一致；图${idx}中的椅子、凳子、台阶等支撑道具一并保留，转成真实场景中的对应物件。${detail ? `动作说明：${detail}。` : ''}`
-    clauses.push(
+    if (!poseRef) clauses.push(
       recipe.pose.source === 'upload'
         ? `• 姿势：按照图${idx}中的人物动作和镜头角度摆姿势；仅参考姿势与构图，不复制图${idx}人物的外观与服装，${body}。${strict}`
         : `• 姿势：按照图${idx}中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}）；图${idx}只是动作示意，${body}。${strict}`
     )
-    poseIdx = idx
-    idx++
+    if (!poseRef) {
+      poseRef = `图${idx}`
+      idx++
+    }
   }
   if (faceless) {
     clauses.push('• 无脸展示：生成一位穿着参考服装的成年展示人物，脸部保持无五官的自然肤色表面，不添加眼睛、鼻子、嘴巴或具体人物身份；全身裸露皮肤的颜色统一，不照搬服装图或姿势图的灰白人台材质。')
@@ -278,8 +289,8 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   if (styleInfo.prompt) {
     lines.push(`• 风格：${styleInfo.prompt}${styleInfo.prompt.includes('\n') ? '\n\n' : ' '}${faceless ? '人物比例协调，手部自然，脸部无五官，光影统一。' : '人物比例协调，手部与五官自然，光影统一。'}`)
   }
-  if (poseIdx && styleInfo.prompt) {
-    lines.push(`• 姿势优先：风格中的身材、体态与构图描述只用于调整画质、光影和身材气质，不得改变图${poseIdx}的姿势；参考是坐姿或其他非站立动作时，照原样呈现，不要改成站姿。`)
+  if (poseRef && styleInfo.prompt) {
+    lines.push(`• 姿势优先：风格中的身材、体态与构图描述只用于调整画质、光影和身材气质，不得改变${poseRef}的姿势；参考是坐姿或其他非站立动作时，照原样呈现，不要改成站姿。`)
   }
   lines.push('画面中没有任何文字、标志或水印。')
   return lines.join('\n')
@@ -522,7 +533,7 @@ function extractUniversalImage(json: any): string | null {
 type ComfyNode = { class_type: string; inputs: Record<string, any>; _meta?: { title?: string; studio?: { imageRole?: string } } }
 type ComfyWorkflow = Record<string, ComfyNode>
 
-export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_int8_3img' | 'qwen21_int8_2img'
+export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'qwen21_depth'
 
 /** 已移除或改名的旧预设 id（迁移时统一切回默认的 qwen21_multiref） */
 export const LEGACY_COMFY_PRESET_IDS = ['qwen2509_3img', 'qwen2509_2img', 'qwen21_3img', 'qwen21_2img'] as const
@@ -659,6 +670,48 @@ function buildQwen21Workflow(threeImages: boolean): ComfyWorkflow {
   return wf
 }
 
+/** 姿势槽标为深度控制图的 LoadImage：图片只喂 ControlNet，不作为提示词里的参考图 */
+export const POSE_DEPTH_IMAGE_ROLE = 'pose_depth'
+
+// Qwen Image 2.1 深度图控制预设：沿用已实测 qwen21_multiref 的模型与编码节点，人像、服装仍作 <image1>/<image2> 参考，
+// 姿势槽改上传深度图，经官方 Fun ControlNet Union（核心 ModelPatchLoader + QwenImageDiffsynthControlnet）控制姿态与构图，
+// 画布尺寸跟随深度图（约 1MP，32 对齐）。尚未实测。
+function buildQwen21DepthWorkflow(): ComfyWorkflow {
+  const wf: ComfyWorkflow = JSON.parse(JSON.stringify(qwen21MultiReferenceWorkflow))
+  for (const id of ['12', '13', '14']) delete wf[id]
+  wf['3'] = {
+    inputs: { image: 'pose_depth.png' },
+    class_type: 'LoadImage',
+    _meta: { title: '姿势深度图 (Depth Control)', studio: { imageRole: POSE_DEPTH_IMAGE_ROLE } },
+  }
+  delete wf['8'].inputs['images.image_3']
+  wf['15'] = {
+    inputs: { image: ['3', 0], upscale_method: 'lanczos', megapixels: 1, resolution_steps: 32 },
+    class_type: 'ImageScaleToTotalPixels',
+    _meta: { title: '深度图缩放到约 1MP' },
+  }
+  wf['16'] = { inputs: { image: ['15', 0] }, class_type: 'GetImageSize', _meta: { title: '读取深度图尺寸' } }
+  wf['17'] = {
+    inputs: { width: ['16', 0], height: ['16', 1], batch_size: 1 },
+    class_type: 'EmptyLatentImage',
+    _meta: { title: '画布尺寸（跟随深度图）' },
+  }
+  wf['18'] = {
+    inputs: { name: 'qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors' },
+    class_type: 'ModelPatchLoader',
+    _meta: { title: '加载 Fun ControlNet Union (int8)' },
+  }
+  wf['19'] = {
+    inputs: { model: ['4', 0], model_patch: ['18', 0], vae: ['7', 0], image: ['15', 0], strength: 0.8, start_percent: 0, end_percent: 1 },
+    class_type: 'QwenImageDiffsynthControlnet',
+    _meta: { title: '深度图控制姿势 (ControlNet)' },
+  }
+  wf['5'].inputs.model = ['19', 0]
+  wf['9'].inputs.latent_image = ['17', 0]
+  wf['11'].inputs.filename_prefix = 'Qwen_image_2.1_depth'
+  return wf
+}
+
 export const DEFAULT_COMFY_PRESET: ComfyPresetId = 'qwen21_multiref'
 
 export const COMFYUI_WORKFLOW_TEMPLATES: Record<
@@ -680,6 +733,28 @@ export const COMFYUI_WORKFLOW_TEMPLATES: Record<
     workflow: buildQwen21Workflow(false),
     defaults: { promptNodeId: '9', portraitNodeId: '1', costumeNodeId: 'none', poseNodeId: '2', stitchedNodeId: 'none' },
   },
+  qwen21_depth: {
+    label: 'Qwen Image 2.1 深度图控制姿势（人像+服装+T8 深度图）· Fun ControlNet',
+    workflow: buildQwen21DepthWorkflow(),
+    defaults: { promptNodeId: '8', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
+  },
+}
+
+/** 当前工作流的姿势槽是否为深度控制图（不计入参考图编号，上传深度图） */
+export function isPoseDepthControlWorkflow(workflowJson: string, poseNodeId: string): boolean {
+  if (!poseNodeId || poseNodeId === 'none') return false
+  try {
+    return JSON.parse(workflowJson)?.[poseNodeId]?._meta?.studio?.imageRole === POSE_DEPTH_IMAGE_ROLE
+  } catch {
+    return false
+  }
+}
+
+/** buildRecipePrompt 的附加选项：根据当前服务商与工作流推断 */
+export function recipePromptOptions(config: ApiConfig): RecipePromptOptions {
+  return {
+    poseDepthControl: config.activeProvider === 'comfyui' && isPoseDepthControlWorkflow(config.comfyuiParams.workflowJson, config.comfyuiParams.poseNodeId),
+  }
 }
 
 export interface ComfyParsedNodes {
@@ -1448,6 +1523,10 @@ async function generateWithComfyUi(params: {
     throw new Error(`[ComfyUI] 工作流与本机不匹配：\n${check.errors.join('\n')}`)
   }
   const workflow: ComfyWorkflow = JSON.parse(check.fixedJson ?? selectedJson)
+  const poseDepthControl = isPoseDepthControlWorkflow(cp.workflowJson, cp.poseNodeId)
+  if (poseDepthControl && recipe.pose?.source === 'upload') {
+    throw new Error('[ComfyUI] 深度图控制预设只支持图库姿势（自带深度图）；上传的姿势照片请改用多图编辑预设。')
+  }
 
   // 1. 按映射槽位上传参考图并注入节点
   const slotUploads: Array<{ nodeId: string; src: string | null; prefix: string; label: string }> = [
@@ -1465,8 +1544,8 @@ async function generateWithComfyUi(params: {
     },
     {
       nodeId: cp.poseNodeId,
-      src: recipe.pose ? poseImagePath(recipe.pose) : null,
-      prefix: 'studio_pose',
+      src: recipe.pose ? poseImagePath(recipe.pose, poseDepthControl || undefined) : null,
+      prefix: poseDepthControl ? 'studio_pose_depth' : 'studio_pose',
       label: '姿势',
     },
   ]
@@ -1518,7 +1597,7 @@ async function generateWithComfyUi(params: {
   // 2. 注入提示词节点
   if (cp.promptNodeId && cp.promptNodeId !== 'none' && workflow[cp.promptNodeId]?.inputs) {
     const inputs = workflow[cp.promptNodeId].inputs
-    const comfyPrompt = cp.workflowPreset === 'qwen21_multiref'
+    const comfyPrompt = cp.workflowPreset === 'qwen21_multiref' || cp.workflowPreset === 'qwen21_depth'
       ? prompt.replace(/图([1-9]\d*)/g, '<image$1>').replace(/图一/g, '<image1>')
       : prompt
     for (const field of ['prompt', 'text', 'string', 'positive']) {

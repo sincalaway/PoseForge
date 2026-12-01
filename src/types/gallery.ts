@@ -109,7 +109,7 @@ export interface WorkflowParameterOverrides {
 
 export interface ComfyUiParams {
   parameterOverrides?: WorkflowParameterOverrides
-  workflowPreset: 'qwen21_multiref' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'custom'
+  workflowPreset: 'qwen21_multiref' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'qwen21_depth' | 'custom'
   workflowJson: string
   promptNodeId: string
   portraitNodeId: string

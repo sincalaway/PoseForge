@@ -572,6 +572,8 @@ const dict: Record<string, string> = {
   "microsoft/mai-image-2.6-flash（支持参考图）": "microsoft/mai-image-2.6-flash (supports reference images)",
   "Qwen/Qwen-Image-Edit-2511（图像编辑）": "Qwen/Qwen-Image-Edit-2511 (image editing)",
   "Qwen/Qwen-Image（文生图）": "Qwen/Qwen-Image (text-to-image)",
+  "Qwen Image 2.1 深度图控制姿势（人像+服装+T8 深度图）· Fun ControlNet": "Qwen Image 2.1 depth-controlled pose (portrait + costume + T8 depth map) · Fun ControlNet",
+  "[ComfyUI] 深度图控制预设只支持图库姿势（自带深度图）；上传的姿势照片请改用多图编辑预设。": "[ComfyUI] The depth-control preset only supports gallery poses (with depth maps); use the multi-image edit preset for uploaded pose photos.",
   "Qwen Image 2.1 多图编辑（人像+服装+姿势）": "Qwen Image 2.1 multi-image edit (portrait + costume + pose)",
   "Pollinations 建议浏览器应用使用 BYOP 授权流程。本项目按现有架构将你填写的 Key 保存在本机浏览器，请使用自己的、预算受限的 Key。": "Pollinations recommends the BYOP authorization flow for browser apps. This project stores the key you enter in this browser only, so use your own budget-limited key.",
   "ModelScope 使用异步图像任务。图生图要求服务端可访问参考图 URL；本地上传的图片和三合一拼图暂不可用。": "ModelScope uses asynchronous image tasks. Image-to-image needs reference image URLs the server can reach; local uploads and the 3-in-1 composite are not available yet.",

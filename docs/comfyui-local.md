@@ -9,6 +9,7 @@
 | `qwen21_multiref`（默认） | Qwen Image 2.1 多图编辑，已实测跑通；`src/workflows/qwen_image_2_1_multiref.api.json` |
 | `qwen21_int8_3img` | 三图合成，叠加 VNCCS PoseStudioV3 姿态 LoRA + viggle Turbo 4 步 LoRA（尚未实测） |
 | `qwen21_int8_2img` | 双图姿态迁移（人像+姿势），模型链同上（尚未实测） |
+| `qwen21_depth` | 深度图控制姿势：人像+服装作参考，所选姿势的深度图（T8 等）经 Fun ControlNet Union int8 控制姿态（需 ComfyUI ≥ v0.38，尚未实测） |
 
 ## 所需模型
 
