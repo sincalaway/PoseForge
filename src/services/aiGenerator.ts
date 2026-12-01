@@ -198,6 +198,40 @@ function poseDetail(pose: PoseItem): string {
   return parts.length > 5 ? parts.slice(3, -2).join(' ').trim() : ''
 }
 
+// 服装名称里的配饰单品 → 佩戴位置（T8 等服装图带耳饰、手镯、包袋时，明确戴在哪里、怎么拿）
+const ACCESSORY_PLACEMENTS: Array<[RegExp, string]> = [
+  [/(耳扣|耳骨夹)(一只)?$/, '戴在一侧耳廓上'],
+  [/(耳环|耳饰|耳夹|耳钉|耳坠|耳圈)(一对|一副)?$/, '戴在双耳耳垂上'],
+  [/(手镯|镯|手链|手环|护腕|手表)(一组|一对)?$/, '戴在手腕上'],
+  [/(戒指|指环)$/, '戴在手指上'],
+  [/(项链|颈链|锁骨链|颈饰)$/, '戴在颈部'],
+  [/(发夹|发卡|发饰|发箍|发带)$/, '戴在头发上'],
+  [/(墨镜|眼镜)$/, '戴在脸上'],
+  [/(帽|贝雷帽|礼帽)$/, '戴在头上'],
+  [/围巾$/, '围在颈部'],
+  [/手套$/, '戴在双手上'],
+  [/腰带$/, '系在腰间'],
+  [/腰包$/, '系在腰间'],
+  [/斜挎包$/, '斜挎在身上'],
+  [/(双肩包|背包)$/, '背在背上'],
+  [/(肩包|单肩包|腋下包)$/, '挎在肩上'],
+  [/(手拿包|手拿短袋|手拿袋|夹包|手包)$/, '握在一只手中，手指自然弯曲握住包身'],
+  [/(手提包|手提袋|手袋)$/, '提在一只手中，手握提手'],
+  [/(包|袋|盒|匣)$/, '拿在一只手中，手握提手或包身'],
+]
+
+export function costumeAccessoryPlacements(name: string): string[] {
+  const title = name.includes('｜') ? name.slice(name.indexOf('｜') + 1) : name
+  const out: string[] = []
+  for (const raw of title.split(/[・、，,+＋()（）配及和]/)) {
+    const item = raw.trim()
+    if (!item || /(鞋|口袋|衣袋|裤袋)$/.test(item)) continue
+    const hit = ACCESSORY_PLACEMENTS.find(([re]) => re.test(item))
+    if (hit) out.push(`${item}${hit[1]}`)
+  }
+  return out
+}
+
 export interface RecipePromptOptions {
   /** 姿势图走深度 ControlNet，不作为编号参考图 */
   poseDepthControl?: boolean
@@ -241,6 +275,11 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
           ? `• 服装：让人物穿上图${idx}中展示的服装和配饰，服装细节：${recipe.costume.描述}颜色与款式以图${idx}为准，图${idx}分辨率较低时按文字细节补全面料与纹理；只换服装，不复制图${idx}人物的脸、发型和背景。`
           : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${recipe.costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
     )
+    const accessories = recipe.costume.source === 't8' ? costumeAccessoryPlacements(recipe.costume.服装名称) : []
+    if (accessories.length) {
+      const carried = accessories.some((item) => /(包身|提手)$/.test(item))
+      clauses.push(`• 配饰：${accessories.join('；')}，颜色、材质和造型与图${idx}一致${carried ? '；拿包那只手要真实地握住包，手臂的位置与朝向仍按姿势；若姿势里双手都在扶物、撑地或托脸等无法持包，改为把包挎在小臂或肩上' : ''}。`)
+    }
     idx++
   }
   if (recipe.pose) {

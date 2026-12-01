@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_COMFY_PRESET, LEGACY_COMFY_PRESET_IDS, buildRecipePrompt, isPoseDepthControlWorkflow } from '../src/services/aiGenerator'
+import { COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_COMFY_PRESET, LEGACY_COMFY_PRESET_IDS, buildRecipePrompt, costumeAccessoryPlacements, isPoseDepthControlWorkflow } from '../src/services/aiGenerator'
 
 const root = join(import.meta.dirname, '..')
 
@@ -112,4 +112,16 @@ test('depth-control prompt numbers only portrait and costume as reference images
   assert.match(text, /姿势深度图控制（踏台回望，正面）/)
   assert.doesNotMatch(text, /图3/)
   assert.match(text, /不得改变深度图的姿势/)
+})
+
+test('costume accessories get explicit wearing positions in the prompt', () => {
+  assert.deepEqual(costumeAccessoryPlacements('木棉扇褶｜木棉橙横展折扇纱衫・赭黄三角围裹中裙・枣橙方跟鞋・琥珀扇贝耳饰'), ['琥珀扇贝耳饰戴在双耳耳垂上'])
+  assert.deepEqual(costumeAccessoryPlacements('冰白轮迹｜冰白立领三阶斜摆短裙・镂空弧底跑鞋・亮银双环手镯'), ['亮银双环手镯戴在手腕上'])
+  assert.deepEqual(costumeAccessoryPlacements('藕粉断檐｜藕粉三阶肩线无袖翻毛革上衣・灰粉露跟包头鞋・半圆绒面手提包'), ['半圆绒面手提包提在一只手中，手握提手'])
+  assert.deepEqual(costumeAccessoryPlacements('黑色立领工装马甲（带大口袋）'), [])
+  const recipe = {
+    costume: { id: 'c', source: 't8', 服装名称: '冰钴流片｜钴蓝单肩金属网短上衣・银色穆勒鞋・新月包', 分类: '' },
+    extraImages: [],
+  } as any
+  assert.match(buildRecipePrompt(recipe, 'realistic'), /• 配饰：新月包拿在一只手中，手握提手或包身.*真实地握住包/)
 })
