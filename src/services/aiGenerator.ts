@@ -210,14 +210,18 @@ const ACCESSORY_PLACEMENTS: Array<[RegExp, string]> = [
   [/(帽|贝雷帽|礼帽)$/, '戴在头上'],
   [/围巾$/, '围在颈部'],
   [/手套$/, '戴在双手上'],
-  [/腰带$/, '系在腰间'],
+  [/(腰带|腰扣)$/, '系在腰间'],
+  [/胸针$/, '别在胸前'],
   [/腰包$/, '系在腰间'],
   [/斜挎包$/, '斜挎在身上'],
   [/(双肩包|背包)$/, '背在背上'],
   [/(肩包|单肩包|腋下包)$/, '挎在肩上'],
+  [/(折扇|团扇|扇子|羽扇)$/, '拿在一只手中，手握扇柄，扇面展开'],
+  [/(阳伞|雨伞|伞)$/, '拿在一只手中，手握伞柄'],
+  [/(手杖|权杖)$/, '拿在一只手中，手握杖柄'],
   [/(手拿包|手拿短袋|手拿袋|夹包|手包)$/, '握在一只手中，手指自然弯曲握住包身'],
   [/(手提包|手提袋|手袋)$/, '提在一只手中，手握提手'],
-  [/(包|袋|盒|匣)$/, '拿在一只手中，手握提手或包身'],
+  [/(包|袋|盒|匣|提篮|篮)$/, '拿在一只手中，手握提手或包身'],
 ]
 
 export function costumeAccessoryPlacements(name: string): string[] {
@@ -277,8 +281,11 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     )
     const accessories = recipe.costume.source === 't8' ? costumeAccessoryPlacements(recipe.costume.服装名称) : []
     if (accessories.length) {
-      const carried = accessories.some((item) => /(包身|提手)$/.test(item))
-      clauses.push(`• 配饰：${accessories.join('；')}，颜色、材质和造型与图${idx}一致${carried ? '；拿包那只手要真实地握住包，手臂的位置与朝向仍按姿势；若姿势里双手都在扶物、撑地或托脸等无法持包，改为把包挎在小臂或肩上' : ''}。`)
+      const bag = accessories.some((item) => /(包身|提手)$/.test(item))
+      const prop = accessories.some((item) => /(扇柄，扇面展开|伞柄|杖柄)$/.test(item))
+      const hold = bag || prop ? '；手持的配饰要被那只手真实地握住，手臂的位置与朝向仍按姿势' : ''
+      const fallback = bag && prop ? '；若姿势里双手都在扶物、撑地或托脸等无法手持，包改为挎在小臂或肩上，其他手持物放在身旁' : bag ? '；若姿势里双手都在扶物、撑地或托脸等无法持包，改为把包挎在小臂或肩上' : prop ? '；若姿势里双手都在扶物、撑地或托脸等无法手持，改为放在身旁' : ''
+      clauses.push(`• 配饰：${accessories.join('；')}，颜色、材质和造型与图${idx}一致${hold}${fallback}。`)
     }
     idx++
   }

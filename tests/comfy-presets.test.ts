@@ -118,10 +118,11 @@ test('costume accessories get explicit wearing positions in the prompt', () => {
   assert.deepEqual(costumeAccessoryPlacements('木棉扇褶｜木棉橙横展折扇纱衫・赭黄三角围裹中裙・枣橙方跟鞋・琥珀扇贝耳饰'), ['琥珀扇贝耳饰戴在双耳耳垂上'])
   assert.deepEqual(costumeAccessoryPlacements('冰白轮迹｜冰白立领三阶斜摆短裙・镂空弧底跑鞋・亮银双环手镯'), ['亮银双环手镯戴在手腕上'])
   assert.deepEqual(costumeAccessoryPlacements('藕粉断檐｜藕粉三阶肩线无袖翻毛革上衣・灰粉露跟包头鞋・半圆绒面手提包'), ['半圆绒面手提包提在一只手中，手握提手'])
+  assert.deepEqual(costumeAccessoryPlacements('祖母绿扇甲｜祖母绿珐琅扇骨抹胸・墨绿灯笼短裤・古铜T带鞋・漆面折扇'), ['漆面折扇拿在一只手中，手握扇柄，扇面展开'])
   assert.deepEqual(costumeAccessoryPlacements('黑色立领工装马甲（带大口袋）'), [])
   const recipe = {
     costume: { id: 'c', source: 't8', 服装名称: '冰钴流片｜钴蓝单肩金属网短上衣・银色穆勒鞋・新月包', 分类: '' },
     extraImages: [],
   } as any
-  assert.match(buildRecipePrompt(recipe, 'realistic'), /• 配饰：新月包拿在一只手中，手握提手或包身.*真实地握住包/)
+  assert.match(buildRecipePrompt(recipe, 'realistic'), /• 配饰：新月包拿在一只手中，手握提手或包身.*真实地握住.*挎在小臂或肩上/)
 })
