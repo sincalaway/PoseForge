@@ -85,6 +85,7 @@ function CostumesPage() {
   const hiddenNsfwCount = costumes.filter((x) => (source === 'all' || costumeSourceId(x) === source) && (kind === '全部' || (x.一级分类 || '现实') === kind) && isNsfwCostume(x)).length
   const t8Count = useMemo(() => costumes.filter((x) => costumeSourceId(x) === 't8' && (kind === '全部' || (x.一级分类 || '现实') === kind) && (!safeMode || !isNsfwCostume(x))).length, [costumes, kind, safeMode])
   const goohaiCount = useMemo(() => costumes.filter((x) => costumeSourceId(x) === 'goohai' && (kind === '全部' || (x.一级分类 || '现实') === kind)).length, [costumes, kind])
+  const hanfuCount = useMemo(() => costumes.filter((x) => costumeSourceId(x) === 'hanfu' && (kind === '全部' || (x.一级分类 || '现实') === kind)).length, [costumes, kind])
   const poseforgeCount = useMemo(() => costumes.filter((x) => costumeSourceId(x) === 'poseforge' && (kind === '全部' || (x.一级分类 || '现实') === kind) && (!safeMode || !isNsfwCostume(x))).length, [costumes, kind, safeMode])
   const activeTag = tag === 'all' || baseCostumes.some((x) => (!activeCategory || x.分类 === activeCategory) && x.标签.includes(tag)) ? tag : 'all'
 
@@ -145,6 +146,9 @@ function CostumesPage() {
           <Button variant={source === 'goohai' ? 'default' : 'outline'} aria-pressed={source === 'goohai'} title={t('Goohai · 证件照')} onClick={() => {
             setSource(source === 'goohai' ? 'all' : 'goohai'); setCategory(''); setTag('all'); setShown(60); setViewerIndex(null)
           }}>{t('证件照')} ({goohaiCount})</Button>
+          <Button variant={source === 'hanfu' ? 'default' : 'outline'} aria-pressed={source === 'hanfu'} title={t('形与衣 · 汉服')} onClick={() => {
+            setSource(source === 'hanfu' ? 'all' : 'hanfu'); setCategory(''); setTag('all'); setShown(60); setViewerIndex(null)
+          }}>{t('汉服')} ({hanfuCount})</Button>
         </div>
         <Select value={source} onValueChange={(value) => { setSource(value); setCategory(''); setTag('all'); setShown(60); setViewerIndex(null) }}>
           <SelectTrigger aria-label={t('服装来源')} className="w-56"><SelectValue placeholder={t('全部来源')} /></SelectTrigger>

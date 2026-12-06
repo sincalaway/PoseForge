@@ -1,0 +1,27 @@
+{
+ "dataset": "形与衣 · 汉服人物参考图库 (costumes, inner wear, hairstyles, headwear, poses)",
+ "repository_url": "https://github.com/ban-ge/hanfu-pose",
+ "revision": "ad30a9c8c683511ddc931e592a66d1bb4ccbed05",
+ "imported_on": "2026-12-06",
+ "importer": "scripts/import_hanfu_pose.py",
+ "counts": {
+  "costumes": 289,
+  "inner": 20,
+  "hairstyles": 115,
+  "headwear": 67,
+  "pose_groups": 163,
+  "pose_entries": 815
+ },
+ "skipped_duplicates": {
+  "costume": [],
+  "portrait": [],
+  "pose": []
+ },
+ "deduplication": "Each image was checked against existing PoseForge images of the same library by SHA-256 and 256-bit dHash (Hamming distance <= 10).",
+ "processing": "Costume and head PNGs converted to WebP (quality 88) at 900x1600; pose JPGs copied unchanged; 300px-wide thumbnails generated. Text notes about film references were removed from descriptions. Pose example photos were not imported.",
+ "license": {
+  "images": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), author ban-ge. Modifications: format conversion, thumbnails, renamed files, shortened descriptions.",
+  "code": "MIT (no code copied)",
+  "attribution": "《形与衣》汉服人物参考图库，作者 ban-ge，https://github.com/ban-ge/hanfu-pose ，CC BY 4.0。"
+ }
+}

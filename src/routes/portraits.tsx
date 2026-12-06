@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/notifications'
-import { isGoohaiItem, isT8Item, portraitsQuery } from '@/api/gallery'
+import { isGoohaiItem, isHanfuItem, isT8Item, portraitsQuery } from '@/api/gallery'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -37,6 +37,14 @@ export const Route = createFileRoute('/portraits')({
 
 const HAIRS = ['短发', '中发', '中长发', '长发'] as const
 
+/** 人像来源筛选：形与衣按「汉服发型 / 汉服配饰」分区再拆成两类 */
+function matchPortraitSource(p: { source?: string; 分区: string }, onlySource: string): boolean {
+  if (!onlySource) return true
+  if (onlySource === 'hanfu-hair') return isHanfuItem(p) && p.分区 === '汉服发型'
+  if (onlySource === 'hanfu-acc') return isHanfuItem(p) && p.分区 === '汉服配饰'
+  return p.source === onlySource
+}
+
 function PortraitsPage() {
   const { data: portraits } = useSuspenseQuery(portraitsQuery)
   const { recipe, togglePortrait } = useStudio()
@@ -45,15 +53,17 @@ function PortraitsPage() {
   const [hair, setHair] = useState('')
   const [styleName, setStyleName] = useState('all')
   const [onlyHot, setOnlyHot] = useState(false)
-  const [onlySource, setOnlySource] = useState<'' | 't8' | 'goohai'>('')
+  const [onlySource, setOnlySource] = useState<'' | 't8' | 'goohai' | 'hanfu-hair' | 'hanfu-acc'>('')
   const t8Count = useMemo(() => portraits.filter(isT8Item).length, [portraits])
   const goohaiCount = useMemo(() => portraits.filter(isGoohaiItem).length, [portraits])
+  const hanfuHairCount = useMemo(() => portraits.filter((p) => isHanfuItem(p) && p.分区 === '汉服发型').length, [portraits])
+  const hanfuAccCount = useMemo(() => portraits.filter((p) => isHanfuItem(p) && p.分区 === '汉服配饰').length, [portraits])
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(60)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
 
   const styleOptions = useMemo(() => {
-    const sub = portraits.filter((p) => (!onlySource || p.source === onlySource) && (!section || p.分区 === section) && (!hair || p.发长 === hair))
+    const sub = portraits.filter((p) => matchPortraitSource(p, onlySource) && (!section || p.分区 === section) && (!hair || p.发长 === hair))
     return [...new Set(sub.map((p) => p.发型名称).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'))
   }, [portraits, onlySource, section, hair])
 
@@ -61,7 +71,7 @@ function PortraitsPage() {
 
   const filtered = useMemo(() => {
     return portraits.filter((item) => {
-      if (onlySource && item.source !== onlySource) return false
+      if (!matchPortraitSource(item, onlySource)) return false
       if (section && item.分区 !== section) return false
       if (hair && item.发长 !== hair) return false
       if (styleName !== 'all' && item.发型名称 !== styleName) return false
@@ -157,6 +167,40 @@ function PortraitsPage() {
             )}
           >
             {t('证件照发型')} ({goohaiCount})
+          </button>
+        )}
+        {hanfuHairCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setOnlySource((v) => (v === 'hanfu-hair' ? '' : 'hanfu-hair'))
+              setStyleName('all')
+              setShown(60)
+            }}
+            title={t('形与衣 · 汉服发型（CC BY 4.0）')}
+            className={cn(
+              'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+              onlySource === 'hanfu-hair' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t('汉服发型')} ({hanfuHairCount})
+          </button>
+        )}
+        {hanfuAccCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setOnlySource((v) => (v === 'hanfu-acc' ? '' : 'hanfu-acc'))
+              setStyleName('all')
+              setShown(60)
+            }}
+            title={t('形与衣 · 汉服头饰配饰（CC BY 4.0）')}
+            className={cn(
+              'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+              onlySource === 'hanfu-acc' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t('汉服配饰')} ({hanfuAccCount})
           </button>
         )}
         {(['正脸参考', '造型氛围'] as const).map((sec) => {

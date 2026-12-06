@@ -28,7 +28,7 @@
 
 此前摘要中的 PR #32–#41 相关改进已属于上述上游基线：通知队列与显示时长、ComfyUI WebSocket/HTTP 任务跟踪与刷新恢复、参考图缩放和平移、单槽位重抽样、生成时参考图快照、过期异步读取隔离，以及新增动漫和中国历代服饰数据。这些能力继续保留，但不应与本仓库独有改动混为一谈。
 
-**当前规模：7,122 条参考数据、14,998 张本地图片（原图与缩略图合计），另有 1,760 张远程来源参考图。** 其中新增 T8 素材 712 条（101 组姿势 × 5 角度及深度图、105 张人像、102 套服装）、2,434 张图片，均已与现有图库去重。 其中新增 50 套 PoseForge 用户授权服饰及 73 张原图/73 张缩略图；其余上游图库数据与已同步基线一致。深度图与素体姿势共享 ID，不重复计算参考条目。
+**当前规模：8,428 条参考数据、17,610 张本地图片（原图与缩略图合计），另有 1,760 张远程来源参考图。** 其中新增《形与衣》汉服素材 1,306 条（289 套服装、20 件内搭、115 款发型、67 件头饰配饰、163 组姿势 × 5 角度）、2,612 张图片。 其中新增 T8 素材 712 条（101 组姿势 × 5 角度及深度图、105 张人像、102 套服装）、2,434 张图片，均已与现有图库去重。 其中新增 50 套 PoseForge 用户授权服饰及 73 张原图/73 张缩略图；其余上游图库数据与已同步基线一致。深度图与素体姿势共享 ID，不重复计算参考条目。
 
 ![画廊总览预览](docs/preview.jpg)
 ![AI 角色合成台预览](docs/studio-2026-11.jpg)
@@ -78,15 +78,24 @@
 | T8 服装 | 102 | 204 | — |
 | 证件照服装（goohai，512×720） | 168 | 336 | — |
 | 证件照发型（goohai，512×720） | 30 | 60 | — |
-| **合计** | **7,122** | **14,998** | **1,760** |
+| 汉服服装与内搭（形与衣，900×1600） | 309 | 618 | — |
+| 汉服发型与头饰配饰（形与衣，900×1600） | 182 | 364 | — |
+| 汉服姿势（形与衣，163 组 × 5 角度，无深度图） | 815 | 1,630 | — |
+| **合计** | **8,428** | **17,610** | **1,760** |
 
-本地 `img/` 与 `thumbs/` 各有 7,499 张文件（含 T8 新增 1,217 张、goohai 证件照 198 张）。新增的 PoseForge 集包含 73 张 900×1200 WebP 原图和对应缩略图；其中 PF-C-0007 正面图同时作为主图与视角图引用，只按一张图片计数。远程参考图依赖来源站点可用性，不属于本地镜像文件。
+本地 `img/` 与 `thumbs/` 各有 8,805 张文件（含 T8 新增 1,217 张、goohai 证件照 198 张、形与衣汉服 1,306 张）。新增的 PoseForge 集包含 73 张 900×1200 WebP 原图和对应缩略图；其中 PF-C-0007 正面图同时作为主图与视角图引用，只按一张图片计数。远程参考图依赖来源站点可用性，不属于本地镜像文件。
 
 新增服饰集由 `sincalaway` 提供，共 50 套、24 个视角、73 张唯一 WebP 原图（另含 73 张缩略图）。30 个文件名中原有的换行符已规范化，来源及授权记录见 [`data/poseforge/source.json`](data/poseforge/source.json)；授权仅限在 PoseForge 仓库内公开展示与分发，不构成通用开放许可。
 
 ### 证件照服装与发型收录
 
 从 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（提交 `2a87be1`）的 `image/ID_Photo` 收录 168 套证件照服装（女士 48、男士 40、女童 24、男童 32、老年 24）和 30 款发型（女士 27、男士 3），在服装库「证件照」按钮和人像库「证件照发型」标签下单独分类。两张「蓬松通用」文字占位卡未收录。源图只有 128×180，已用 Real-ESRGAN x4plus 放大到 512×720（脚本 `scripts/upscale_goohai.py`，属于源图的衍生图）；每条素材附带源项目的中文描述，生图时会写进提示词补充细节（已删去描述里的身材措辞）。数据位于 `data/costume-goohai-zh.json`、`data/portrait-goohai-zh.json`，图片位于 `img|thumbs/{costumes,portraits}/goohai/`，导入脚本 `scripts/import_goohai_idphoto.py`，来源记录见 [`data/goohai/source.json`](data/goohai/source.json)。源仓库采用 GPL-3.0 许可，再分发这批图片时请保留来源与许可说明。
+
+### 汉服服装、发型、配饰与姿势收录（形与衣）
+
+从 [ban-ge/hanfu-pose](https://github.com/ban-ge/hanfu-pose)《形与衣》汉服人物参考图库（提交 `ad30a9c`）收录 289 套服装、20 件内搭、115 款发型、67 件头饰配饰和 163 组姿势（每组正面、斜侧、侧面、俯视、仰视 5 个角度），全部单独分类：服装库「汉服」按钮（按朝代分为 汉服・秦/汉/唐/宋/元/明/清/民国 等，另有「汉服内搭」），人像库「汉服发型」「汉服配饰」两个标签，姿势库「汉服・形与衣」体系。发型和头饰图只有头发与饰物、没有人脸，选用时提示词会改为「梳此发型 / 戴此头饰，脸部自然生成」；每条服装、发型、配饰和姿势都附带源项目的中文描述，生图时写进提示词。汉服姿势没有深度图，深度模式下仍使用原图。导入时已按 SHA-256 与 dHash 和现有图库逐一比对，没有重复。
+
+图片版权归作者 ban-ge，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权，可商用，使用和再分发时须注明作者与来源。本仓库的改动：服装与发型 PNG 转为 WebP（质量 88，尺寸不变），生成 300px 宽缩略图，重命名文件，删去描述里的影视配色参考说明；示例照片未收录。许可原文见 [`data/hanfu/LICENSE-images`](data/hanfu/LICENSE-images)，来源记录见 [`data/hanfu/source.json`](data/hanfu/source.json)，导入脚本 `scripts/import_hanfu_pose.py`。数据位于 `data/{costume,portrait,pose}-hanfu-zh.json`，图片位于 `img|thumbs/{costumes,portraits,poses}/hanfu/`。素材为 AI 辅助创作，形制与礼制细节请结合史料核对。
 
 ## ComfyUI 使用方式
 
@@ -230,7 +239,7 @@ Cloudflare 安装依赖后，构建命令会带上图库素材。**只有完成�
 
 PoseForge 基于 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gallery-zh)（MIT 协议，Copyright (c) 2026 Anhao）二次开发，原版权声明保留在 [LICENSE](LICENSE) 中。为保持仓库简洁，本仓库提交历史已整理为单一初始提交；上游的完整开发历史请查看原仓库。感谢上游作者及贡献者：anhao（Alone88）、H-Bole、jasoncai0、Angel-Gril、sanaung199635-jpg 等。
 
-T8 素材来自 [T8mars/AI-Pose-Workbench-T8](https://github.com/T8mars/AI-Pose-Workbench-T8)，详见上文「T8 素材收录」。证件照服装与发型来自 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（GPL-3.0），详见上文「证件照服装与发型收录」。
+T8 素材来自 [T8mars/AI-Pose-Workbench-T8](https://github.com/T8mars/AI-Pose-Workbench-T8)，详见上文「T8 素材收录」。证件照服装与发型来自 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（GPL-3.0），详见上文「证件照服装与发型收录」。汉服服装、内搭、发型、头饰配饰与姿势来自 ban-ge 的 [《形与衣》汉服人物参考图库](https://github.com/ban-ge/hanfu-pose)（图片 CC BY 4.0），详见上文「汉服服装、发型、配饰与姿势收录（形与衣）」。
 
 本仓库已不再自动同步上游，相关工作流与脚本均已移除。
 

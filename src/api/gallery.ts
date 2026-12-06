@@ -42,6 +42,13 @@ export function isGoohaiItem(item: { source?: string }): boolean {
   return item.source === GOOHAI_SOURCE
 }
 
+/** ban-ge/hanfu-pose 形与衣：汉服服装、内搭、发型、头饰与姿势（CC BY 4.0） */
+export const HANFU_SOURCE = 'hanfu'
+
+export function isHanfuItem(item: { source?: string }): boolean {
+  return item.source === HANFU_SOURCE
+}
+
 export function isT8PoseGroup(group: PoseGroup): boolean {
   return group.items.some(isT8Item)
 }
@@ -111,7 +118,7 @@ export const posesQuery = queryOptions({
   queryKey: ['gallery', 'poses'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/pose-zh.json', '/data/pose-t8-zh.json'].map(async (url) => {
+    const lists = await Promise.all(['/data/pose-zh.json', '/data/pose-t8-zh.json', '/data/pose-hanfu-zh.json'].map(async (url) => {
       const res = await fetch(url, { cache: 'no-cache' })
       if (!res.ok) throw new Error(`加载姿势数据失败: HTTP ${res.status}`)
       return (await res.json()) as PoseItem[]
@@ -124,7 +131,7 @@ export const costumesQuery = queryOptions({
   queryKey: ['gallery', 'costumes'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json', '/data/costume-poseforge-zh.json?v=ad21f91', '/data/costume-t8-zh.json', '/data/costume-goohai-zh.json'].map(async (url) => {
+    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json', '/data/costume-poseforge-zh.json?v=ad21f91', '/data/costume-t8-zh.json', '/data/costume-goohai-zh.json', '/data/costume-hanfu-zh.json'].map(async (url) => {
       const res = await fetch(url, { cache: 'no-cache' })
       if (!res.ok) throw new Error(`加载服装数据失败: HTTP ${res.status}`)
       return (await res.json()) as CostumeItem[]
@@ -137,7 +144,7 @@ export const portraitsQuery = queryOptions({
   queryKey: ['gallery', 'portraits'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/portrait-zh.json', '/data/portrait-t8-zh.json', '/data/portrait-goohai-zh.json'].map(async (url) => {
+    const lists = await Promise.all(['/data/portrait-zh.json', '/data/portrait-t8-zh.json', '/data/portrait-goohai-zh.json', '/data/portrait-hanfu-zh.json'].map(async (url) => {
       const res = await fetch(url, { cache: 'no-cache' })
       if (!res.ok) throw new Error(`加载人像数据失败: HTTP ${res.status}`)
       return (await res.json()) as PortraitItem[]

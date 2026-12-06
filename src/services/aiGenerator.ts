@@ -193,6 +193,7 @@ const PHOTO_STYLES = new Set(['realistic', 'fashion', 'film'])
 
 /** T8 姿势的「检索」字段内含逐句动作说明：id 名称 分类 说明 角度 T8 */
 function poseDetail(pose: PoseItem): string {
+  if (pose.描述) return pose.描述.replace(/[。.]$/, '')
   if (pose.source !== 't8') return ''
   const parts = (pose.检索 || '').split(' ')
   return parts.length > 5 ? parts.slice(3, -2).join(' ').trim() : ''
@@ -264,7 +265,9 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     const skin = '人物的肤色必须与图一人物一致，所有裸露皮肤（包括服装镂空处露出的皮肤）必须与脸部肤色统一，统一后的肤色与质感按风格要求呈现。'
     const outfit = recipe.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
     clauses.push(
-      recipe.portrait.source === 'upload'
+      recipe.portrait.source === 'hanfu'
+        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发色与饰物位置以图${idx}为准`}；图${idx}只展示头发与饰物，没有人脸，人物的脸型与五官自然生成，所有裸露皮肤肤色统一。`
+        : recipe.portrait.source === 'upload'
         ? `• 人物：图${idx}中的人物，保持其脸型、五官、发型和发色一致。${skin}${outfit}`
         : `• 人物：图${idx}中的人物，保持其脸型、五官、发型（${hairDesc}）和发色一致。${skin}${outfit}`
     )

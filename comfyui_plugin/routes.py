@@ -35,10 +35,10 @@ def load_library(lib: str) -> list[dict]:
         with open(fp, encoding="utf-8") as f:
             _CACHE[lib] = json.load(f)
         extra = {
-            "pose": ("pose-t8-zh.json",),
-            "portrait": ("portrait-t8-zh.json", "portrait-goohai-zh.json"),
+            "pose": ("pose-t8-zh.json", "pose-hanfu-zh.json"),
+            "portrait": ("portrait-t8-zh.json", "portrait-goohai-zh.json", "portrait-hanfu-zh.json"),
             "costume": ("costume-anime-zh.json", "costume-gia-anime-zh.json", "costume-shisei-zh.json",
-                        "costume-poseforge-zh.json", "costume-t8-zh.json", "costume-goohai-zh.json"),
+                        "costume-poseforge-zh.json", "costume-t8-zh.json", "costume-goohai-zh.json", "costume-hanfu-zh.json"),
         }
         for name in extra.get(lib, ()):
             if (DATA_DIR / name).exists():

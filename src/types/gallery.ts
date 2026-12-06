@@ -1,5 +1,7 @@
 export interface PoseItem {
-  source?: 'upload' | 't8'
+  source?: 'upload' | 't8' | 'hanfu'
+  /** 动作文字说明（hanfu 形与衣姿势），写进提示词 */
+  描述?: string
   /** 是否使用灰阶深度图（Depth Map）代替素体白模 */
   useDepth?: boolean
   id: string
@@ -33,7 +35,7 @@ export interface CostumeView {
 }
 
 export interface CostumeItem {
-  source?: 'upload' | 'charadb' | 'gia-anime' | 'shisei' | 'poseforge' | 't8' | 'goohai'
+  source?: 'upload' | 'charadb' | 'gia-anime' | 'shisei' | 'poseforge' | 't8' | 'goohai' | 'hanfu'
   /** 详细文字描述（如 goohai 证件照素材），会写进生图提示词 */
   描述?: string
   views?: CostumeView[]
@@ -55,7 +57,7 @@ export interface CostumeItem {
 }
 
 export interface PortraitItem {
-  source?: 'upload' | 't8' | 'goohai'
+  source?: 'upload' | 't8' | 'goohai' | 'hanfu'
   /** 发型详细描述（goohai 证件照发型） */
   描述?: string
   id: string
