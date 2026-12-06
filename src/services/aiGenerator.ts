@@ -275,7 +275,7 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     const outfit = recipe.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
     clauses.push(
       recipe.portrait.无脸 || recipe.portrait.source === 'hanfu'
-        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准；头饰下的头发按它的佩戴方式自然梳理（帽、冠、盔、巾下梳整齐的发髻，簪、钗、花钿插戴在相应位置的发髻上），发色为自然黑发` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发量、发色与饰物位置以图${idx}为准`}；图${idx}是一件悬空的${recipe.portrait.分区 === '汉服配饰' ? '头饰' : '发型'}示意，没有人脸和身体，把它真实地${recipe.portrait.分区 === '汉服配饰' ? '戴在' : '梳在'}人物头上，与头部大小、角度和姿势一致，不要画成悬空的假发或贴图。\n${hanfuPersonClause(recipe.portrait, isPhoto)}`
+        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准；头饰下的头发按它的佩戴方式自然梳理（帽、冠、盔、巾类罩住或压住整齐的发髻，完整保留其形状与高度，不额外添加簪花等饰物；簪、钗、步摇、花钿类插戴在发髻相应位置），发色为自然黑发` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发量、发色与饰物位置以图${idx}为准`}；图${idx}是一件悬空的${recipe.portrait.分区 === '汉服配饰' ? '头饰' : '发型'}示意，没有人脸和身体，把它真实地${recipe.portrait.分区 === '汉服配饰' ? '戴在' : '梳在'}人物头上，与头部大小、角度和姿势一致，不要画成悬空的假发或贴图。\n${hanfuPersonClause(recipe.portrait, isPhoto)}`
         : recipe.portrait.source === 'upload'
         ? `• 人物：图${idx}中的人物，保持其脸型、五官、发型和发色一致。${skin}${outfit}`
         : `• 人物：图${idx}中的人物，保持其脸型、五官、发型（${hairDesc}）和发色一致。${skin}${outfit}`
