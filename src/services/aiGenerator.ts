@@ -1,5 +1,5 @@
 import { generateWithPixAi, PIXAI_MODELS, type PixAiTaskHandle, type PreparedPixAiGeneration } from './pixai'
-import type { ApiConfig, ExtraReferenceImage, ImageProviderId, PoseItem, RecipeState } from '@/types/gallery'
+import type { ApiConfig, ExtraReferenceImage, ImageProviderId, PoseItem, PortraitItem, RecipeState } from '@/types/gallery'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
@@ -242,6 +242,15 @@ export interface RecipePromptOptions {
   poseDepthControl?: boolean
 }
 
+/** 汉服发型/头饰图没有人脸：单独锚定一位真人，避免模型沿用姿势图白模的 3D 材质 */
+function hanfuPersonClause(portrait: PortraitItem, isPhoto: boolean): string {
+  const g = portrait.性别 || (/男/.test(portrait.发型名称) ? '男' : /女/.test(portrait.发型名称) ? '女' : '')
+  const gender = g === '男' ? '男性' : g === '女' ? '女性' : '人物（性别与气质与该发型相符）'
+  return isPhoto
+    ? `• 人物：画面主体是一位真实的成年东方${gender}，真人摄影效果，脸型与五官自然生成、端正清秀，脸、颈、手臂等所有裸露皮肤是同一种真实自然的肤色与皮肤纹理；不要沿用姿势图人体模型的灰白或米白材质、3D 渲染、CG、塑料或蜡像质感，也不要沿用姿势图的背景。`
+    : `• 人物：画面主体是一位成年东方${gender}，脸型与五官自然生成，所有裸露皮肤肤色统一；不要沿用姿势图人体模型的灰白材质与背景。`
+}
+
 export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = [], options: RecipePromptOptions = {}): string {
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
@@ -265,8 +274,8 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     const skin = '人物的肤色必须与图一人物一致，所有裸露皮肤（包括服装镂空处露出的皮肤）必须与脸部肤色统一，统一后的肤色与质感按风格要求呈现。'
     const outfit = recipe.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
     clauses.push(
-      recipe.portrait.source === 'hanfu'
-        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发色与饰物位置以图${idx}为准`}；图${idx}只展示头发与饰物，没有人脸，人物的脸型与五官自然生成，所有裸露皮肤肤色统一。`
+      recipe.portrait.无脸 || recipe.portrait.source === 'hanfu'
+        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准；头饰下的头发按它的佩戴方式自然梳理（帽、冠、盔、巾下梳整齐的发髻，簪、钗、花钿插戴在相应位置的发髻上），发色为自然黑发` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发量、发色与饰物位置以图${idx}为准`}；图${idx}是一件悬空的${recipe.portrait.分区 === '汉服配饰' ? '头饰' : '发型'}示意，没有人脸和身体，把它真实地${recipe.portrait.分区 === '汉服配饰' ? '戴在' : '梳在'}人物头上，与头部大小、角度和姿势一致，不要画成悬空的假发或贴图。\n${hanfuPersonClause(recipe.portrait, isPhoto)}`
         : recipe.portrait.source === 'upload'
         ? `• 人物：图${idx}中的人物，保持其脸型、五官、发型和发色一致。${skin}${outfit}`
         : `• 人物：图${idx}中的人物，保持其脸型、五官、发型（${hairDesc}）和发色一致。${skin}${outfit}`

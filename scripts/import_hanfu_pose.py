@@ -143,7 +143,8 @@ def main() -> None:
         portraits.append({
             "id": pid, "source": SOURCE, "catalogAddedOn": TODAY, "分区": section,
             "发长": "头饰" if headwear else "古风发髻", "发型名称": name,
-            "标题": f"{section}・{name}", "描述": desc, "宽": w, "高": hh, "字节数": size,
+            "标题": f"{section}・{name}", "描述": desc,
+            "性别": h["gender"], "无脸": True, "宽": w, "高": hh, "字节数": size,
             "精选": False, "热门": False,
             "缩略图": f"thumbs/portraits/hanfu/{pid}.webp", "原图": f"img/portraits/hanfu/{pid}.webp",
             "检索": " ".join([pid, h["id"], h.get("display_code", ""), "汉服", section, h["era"], h["gender"], name, desc]),

@@ -60,6 +60,10 @@ export interface PortraitItem {
   source?: 'upload' | 't8' | 'goohai' | 'hanfu'
   /** 发型详细描述（goohai 证件照发型） */
   描述?: string
+  /** 汉服发型/头饰的适用性别：女 / 男 / 通用 */
+  性别?: string
+  /** 图中只有悬空的发型或头饰，没有人脸和身体（hanfu 全部 182 条） */
+  无脸?: boolean
   id: string
   分区: string
   发长: string
