@@ -501,6 +501,21 @@ async function srcToPngDataUrl(src: string): Promise<string> {
   return c.toDataURL('image/png')
 }
 
+/** 转成 JPEG data URL（最长边 1024），用于不接受境外图片 URL 的接口（ModelScope） */
+async function srcToJpegDataUrl(src: string): Promise<string> {
+  const img = await loadImage(src)
+  const maxSide = 1024
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * scale)
+  c.height = Math.round(img.height * scale)
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.drawImage(img, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.9)
+}
+
 function dataUrlToBlob(dataUrl: string): Blob {
   const [head, b64] = dataUrl.split(',')
   const mime = head.match(/:(.*?);/)?.[1] || 'image/png'
@@ -1754,9 +1769,16 @@ export async function generateCharacterImage(params: {
     return generateWithComfyUi({ recipe, prompt, config, baseUrl, apiKey, onProgress, onSubmitting: params.onSubmitting, onSubmitted: params.onSubmitted, signal: params.signal })
   }
 
-  // Pollinations / ModelScope：仅支持服务端可访问的 URL 参考图（不做 Base64 转换）
+  // Pollinations：仅支持服务端可访问的 URL 参考图。
+  // ModelScope：服务器拉不到 workers.dev 等境外地址（返回 400 invalid or inaccessible image URL），
+  // 实测接受 Base64 data URL，因此统一转成 JPEG data URL 发送，本地上传图与三合一合成图也可用。
   if (provider === 'pollinations' || provider === 'modelscope') {
-    const urlRefs = rawSources.map(toPublicHttpsUrl)
+    const urlRefs = provider === 'modelscope'
+      ? [
+          ...(await Promise.all(rawSources.map((src) => srcToJpegDataUrl(src).catch(() => toPublicHttpsUrl(src))))),
+          ...(config.sendStitchedSheet ? [await stitchRecipeCanvas(recipe)] : []),
+        ]
+      : rawSources.map(toPublicHttpsUrl)
     const unavailable = async (): Promise<{ imageUrl: string; modelUsed: string }> => {
       throw new Error(`${PROVIDER_META[provider].name} 不支持该协议路径`)
     }

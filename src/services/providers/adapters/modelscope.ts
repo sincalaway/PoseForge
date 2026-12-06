@@ -6,9 +6,6 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export const modelScopeAdapter: ImageProviderAdapter = {
   async generate(context) {
     if (!context.apiKey) throw new Error('请先配置 ModelScope API Key（SDK Token）')
-    if (context.allImageRefs.some((image) => image.startsWith('data:'))) {
-      throw new Error('ModelScope 图生图要求服务器可访问的图片 URL；当前参考图含本地上传/Base64 图片。请改用图库中的在线图片，或关闭三合一合成图后重试。')
-    }
 
     const root = apiV1Root(context.baseUrl)
     const submit = await providerFetch(`${root}/images/generations`, {

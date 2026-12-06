@@ -185,7 +185,7 @@ function SettingsPage() {
         </Field>
 
         {(pid === 'modelscope' || pid === 'pollinations') && (
-          <p className="text-xs text-muted-foreground">{pid === 'modelscope' ? t('ModelScope 使用异步图像任务。图生图要求服务端可访问参考图 URL；本地上传的图片和三合一拼图暂不可用。') : t('图生图要求可公开访问的参考图 URL；本地上传的图片和三合一拼图暂不可用。')}</p>
+          <p className="text-xs text-muted-foreground">{pid === 'modelscope' ? t('ModelScope 使用异步图像任务。参考图会转成 Base64 发送，本地上传的图片和三合一拼图都可用；Qwen-Image 与 Z-Image-Turbo 是文生图模型，会忽略参考图，换装请用 Qwen-Image-Edit-2511。') : t('图生图要求可公开访问的参考图 URL；本地上传的图片和三合一拼图暂不可用。')}</p>
         )}
 
         {pid !== 'comfyui' && (
