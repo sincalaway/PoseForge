@@ -243,9 +243,12 @@ export interface RecipePromptOptions {
 }
 
 /** 汉服发型/头饰图没有人脸：单独锚定一位真人，避免模型沿用姿势图白模的 3D 材质 */
-function hanfuPersonClause(portrait: PortraitItem, isPhoto: boolean): string {
+function hanfuPersonClause(portrait: PortraitItem, isPhoto: boolean, faceRef = 0): string {
   const g = portrait.性别 || (/男/.test(portrait.发型名称) ? '男' : /女/.test(portrait.发型名称) ? '女' : '')
   const gender = g === '男' ? '男性' : g === '女' ? '女性' : '人物（性别与气质与该发型相符）'
+  if (faceRef) return isPhoto
+    ? `• 人物：画面主体是一位真实的成年${gender}，真人摄影效果，脸型、五官与肤色以图${faceRef}的人脸为准，脸、颈、手臂等所有裸露皮肤是同一种真实自然的肤色与皮肤纹理；不要沿用姿势图人体模型的灰白或米白材质、3D 渲染、CG、塑料或蜡像质感，也不要沿用姿势图的背景。`
+    : `• 人物：画面主体是一位成年${gender}，脸型与五官以图${faceRef}的人脸为准，所有裸露皮肤肤色统一；不要沿用姿势图人体模型的灰白材质与背景。`
   return isPhoto
     ? `• 人物：画面主体是一位真实的成年东方${gender}，真人摄影效果，脸型与五官自然生成、端正清秀，脸、颈、手臂等所有裸露皮肤是同一种真实自然的肤色与皮肤纹理；不要沿用姿势图人体模型的灰白或米白材质、3D 渲染、CG、塑料或蜡像质感，也不要沿用姿势图的背景。`
     : `• 人物：画面主体是一位成年东方${gender}，脸型与五官自然生成，所有裸露皮肤肤色统一；不要沿用姿势图人体模型的灰白材质与背景。`
@@ -254,7 +257,12 @@ function hanfuPersonClause(portrait: PortraitItem, isPhoto: boolean): string {
 export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = [], options: RecipePromptOptions = {}): string {
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
-  const faceless = !recipe.portrait && !workflowImages.some((image) => image.role === 'character_sheet') && Boolean(recipe.costume && recipe.pose)
+  const faceRefs = workflowImages.filter((image) => image.role === 'face')
+  const faceless = !recipe.portrait && !faceRefs.length && !workflowImages.some((image) => image.role === 'character_sheet') && Boolean(recipe.costume && recipe.pose)
+  // 人脸参考排在人像、服装、姿势之后（四图预设的图4），先算出它的编号供人像条款引用
+  const faceIdx = faceRefs.length
+    ? workflowImages.filter((image) => image.role === 'character_sheet').length + [recipe.portrait, recipe.costume, recipe.pose && !(options.poseDepthControl && recipe.pose.source !== 'upload')].filter(Boolean).length + 1
+    : 0
   const clauses: string[] = []
   let idx = 1
   let costumeIdx = 0
@@ -275,7 +283,9 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     const outfit = recipe.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
     clauses.push(
       recipe.portrait.无脸 || recipe.portrait.source === 'hanfu'
-        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准；头饰下的头发按它的佩戴方式自然梳理（帽、冠、盔、巾类罩住或压住整齐的发髻，完整保留其形状与高度，不额外添加簪花等饰物；簪、钗、步摇、花钿类插戴在发髻相应位置），发色为自然黑发` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发量、发色与饰物位置以图${idx}为准`}；图${idx}是一件悬空的${recipe.portrait.分区 === '汉服配饰' ? '头饰' : '发型'}示意，没有人脸和身体，把它真实地${recipe.portrait.分区 === '汉服配饰' ? '戴在' : '梳在'}人物头上，与头部大小、角度和姿势一致，不要画成悬空的假发或贴图。\n${hanfuPersonClause(recipe.portrait, isPhoto)}`
+        ? `• ${recipe.portrait.分区 === '汉服配饰' ? `头饰：人物佩戴图${idx}中的头饰（${hairDesc}），位置、颜色、材质与造型以图${idx}为准；头饰下的头发按它的佩戴方式自然梳理（帽、冠、盔、巾类罩住或压住整齐的发髻，完整保留其形状与高度，不额外添加簪花等饰物；簪、钗、步摇、花钿类插戴在发髻相应位置），发色为自然黑发` : `发型：人物梳图${idx}中的发型及发饰（${hairDesc}），发髻轮廓、发量、发色与饰物位置以图${idx}为准`}；图${idx}是一件悬空的${recipe.portrait.分区 === '汉服配饰' ? '头饰' : '发型'}示意，没有人脸和身体，把它真实地${recipe.portrait.分区 === '汉服配饰' ? '戴在' : '梳在'}人物头上，与头部大小、角度和姿势一致，不要画成悬空的假发或贴图。\n${hanfuPersonClause(recipe.portrait, isPhoto, faceIdx)}`
+        : faceIdx
+        ? `• 人物：脸型、五官与肤色以图${faceIdx}的人脸为准；发型（${hairDesc}）和发色以图${idx}为准，不沿用图${idx}人物的脸。${skin.replace('图一', `图${faceIdx}`)}${outfit}`
         : recipe.portrait.source === 'upload'
         ? `• 人物：图${idx}中的人物，保持其脸型、五官、发型和发色一致。${skin}${outfit}`
         : `• 人物：图${idx}中的人物，保持其脸型、五官、发型（${hairDesc}）和发色一致。${skin}${outfit}`
@@ -325,7 +335,11 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   if (faceless) {
     clauses.push('• 无脸展示：生成一位穿着参考服装的成年展示人物，脸部保持无五官的自然肤色表面，不添加眼睛、鼻子、嘴巴或具体人物身份；全身裸露皮肤的颜色统一，不照搬服装图或姿势图的灰白人台材质。')
   }
-  for (const reference of workflowImages.filter((image) => image.role !== 'character_sheet')) {
+  for (const _face of faceRefs) {
+    clauses.push(`• 人脸：图${idx}是人脸参考，人物的脸型、五官、眉眼、肤色与年龄感与图${idx}一致，保持同一个人；只参考脸，不复制图${idx}的发型、服装、姿势和背景${recipe.portrait ? '' : '；发型自然得体，与服装风格相配'}。`)
+    idx++
+  }
+  for (const reference of workflowImages.filter((image) => image.role !== 'character_sheet' && image.role !== 'face')) {
     clauses.push(`• 工作流参考：参考图${idx}（${reference.name || '补充参考'}）中的相关元素，具体用途以工作流要求为准。`)
     idx++
   }
@@ -603,10 +617,10 @@ function extractUniversalImage(json: any): string | null {
 // 本地 ComfyUI API 工作流模板与节点解析工具
 // ============================================================================
 
-type ComfyNode = { class_type: string; inputs: Record<string, any>; _meta?: { title?: string; studio?: { imageRole?: string } } }
+type ComfyNode = { class_type: string; inputs: Record<string, any>; _meta?: { title?: string; studio?: { imageRole?: string; optional?: boolean } } }
 type ComfyWorkflow = Record<string, ComfyNode>
 
-export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'qwen21_depth'
+export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_multiref_4img' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'qwen21_depth'
 
 /** 已移除或改名的旧预设 id（迁移时统一切回默认的 qwen21_multiref） */
 export const LEGACY_COMFY_PRESET_IDS = ['qwen2509_3img', 'qwen2509_2img', 'qwen21_3img', 'qwen21_2img'] as const
@@ -785,6 +799,35 @@ function buildQwen21DepthWorkflow(): ComfyWorkflow {
   return wf
 }
 
+// Qwen Image 2.1 四图编辑：与已实测的 qwen21_multiref 完全相同，只多一个可选的图4 人脸参考（#15 → images.image_4）。
+// 不上传人脸时 #15 会在提交前自动移除，等同三图。尚未实测。
+function buildQwen21FourImageWorkflow(): ComfyWorkflow {
+  const wf: ComfyWorkflow = JSON.parse(JSON.stringify(qwen21MultiReferenceWorkflow))
+  wf['15'] = {
+    inputs: { image: 'face_ref.png' },
+    class_type: 'LoadImage',
+    _meta: { title: '图4：人脸参考 (Face，可选)', studio: { imageRole: 'face', optional: true } },
+  }
+  wf['8'].inputs['images.image_4'] = ['15', 0]
+  wf['8']._meta = { ...wf['8']._meta, title: 'Qwen Image 2.1 四图提示词编码' }
+  wf['11'].inputs.filename_prefix = 'Qwen_image_2.1_4img'
+  return wf
+}
+
+/** 移除未上传图片的可选 LoadImage（_meta.studio.optional）以及引用它的连线 */
+export function pruneOptionalImageNodes(workflowJson: string, keepNodeIds: string[]): string {
+  const wf: ComfyWorkflow = JSON.parse(workflowJson)
+  const removed = Object.entries(wf).filter(([id, node]) => node?._meta?.studio?.optional === true && node.class_type === 'LoadImage' && !keepNodeIds.includes(id)).map(([id]) => id)
+  if (!removed.length) return workflowJson
+  for (const id of removed) delete wf[id]
+  for (const node of Object.values(wf)) {
+    for (const [name, value] of Object.entries(node?.inputs || {})) {
+      if (Array.isArray(value) && removed.includes(String(value[0]))) delete node.inputs[name]
+    }
+  }
+  return JSON.stringify(wf, null, 2)
+}
+
 export const DEFAULT_COMFY_PRESET: ComfyPresetId = 'qwen21_multiref'
 
 export const COMFYUI_WORKFLOW_TEMPLATES: Record<
@@ -794,6 +837,11 @@ export const COMFYUI_WORKFLOW_TEMPLATES: Record<
   qwen21_multiref: {
     label: 'Qwen Image 2.1 多图编辑（人像+服装+姿势）',
     workflow: qwen21MultiReferenceWorkflow as ComfyWorkflow,
+    defaults: { promptNodeId: '8', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
+  },
+  qwen21_multiref_4img: {
+    label: 'Qwen Image 2.1 四图编辑（人像/发型+服装+姿势+人脸）',
+    workflow: buildQwen21FourImageWorkflow(),
     defaults: { promptNodeId: '8', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
   },
   qwen21_int8_3img: {
@@ -1584,7 +1632,10 @@ async function generateWithComfyUi(params: {
   const schemas = await fetchComfyObjectInfo(baseUrl, apiKey, cp.workflowJson)
   const extraImageNodes = getWorkflowImages(cp.workflowJson, [cp.portraitNodeId, cp.costumeNodeId, cp.poseNodeId, cp.stitchedNodeId], schemas)
   const extraImages = recipe.workflowImagesIdentity === workflowIdentity(cp.workflowJson) ? recipe.workflowImages || {} : {}
-  const selectedJson = applyWorkflowOverrides(cp.workflowJson, cp.parameterOverrides, schemas)
+  const selectedJson = pruneOptionalImageNodes(
+    applyWorkflowOverrides(cp.workflowJson, cp.parameterOverrides, schemas),
+    extraImageNodes.filter((node) => extraImages[node.nodeId]?.url).map((node) => node.nodeId),
+  )
   const check = await checkComfyWorkflow(baseUrl, apiKey, selectedJson, [
     cp.portraitNodeId,
     cp.costumeNodeId,
@@ -1652,6 +1703,7 @@ async function generateWithComfyUi(params: {
   }
 
   for (const node of extraImageNodes) {
+    if (!workflow[node.nodeId]) continue
     const image = extraImages[node.nodeId]
     if (!image?.url) {
       if (node.optional && node.role === 'character_sheet') workflow[node.nodeId].inputs.image = '无'
@@ -1670,7 +1722,7 @@ async function generateWithComfyUi(params: {
   // 2. 注入提示词节点
   if (cp.promptNodeId && cp.promptNodeId !== 'none' && workflow[cp.promptNodeId]?.inputs) {
     const inputs = workflow[cp.promptNodeId].inputs
-    const comfyPrompt = cp.workflowPreset === 'qwen21_multiref' || cp.workflowPreset === 'qwen21_depth'
+    const comfyPrompt = cp.workflowPreset === 'qwen21_multiref' || cp.workflowPreset === 'qwen21_multiref_4img' || cp.workflowPreset === 'qwen21_depth'
       ? prompt.replace(/图([1-9]\d*)/g, '<image$1>').replace(/图一/g, '<image1>')
       : prompt
     for (const field of ['prompt', 'text', 'string', 'positive']) {

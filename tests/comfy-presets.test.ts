@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_COMFY_PRESET, LEGACY_COMFY_PRESET_IDS, buildRecipePrompt, costumeAccessoryPlacements, isPoseDepthControlWorkflow } from '../src/services/aiGenerator'
+import { COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_COMFY_PRESET, LEGACY_COMFY_PRESET_IDS, buildRecipePrompt, costumeAccessoryPlacements, pruneOptionalImageNodes, isPoseDepthControlWorkflow } from '../src/services/aiGenerator'
 
 const root = join(import.meta.dirname, '..')
 
@@ -34,6 +34,7 @@ test('every built-in ComfyUI preset links only to existing nodes and outputs', (
 test('exported workflow files match the built-in templates', () => {
   const files = {
     qwen21_multiref: 'workflows/qwen_image_2_1_multiref.api.json',
+    qwen21_multiref_4img: 'workflows/qwen_image_2_1_multiref_4img.api.json',
     qwen21_int8_3img: 'workflows/qwen_image_2_1_int8_3img.api.json',
     qwen21_int8_2img: 'workflows/qwen_image_2_1_int8_2img.api.json',
     qwen21_depth: 'workflows/qwen_image_2_1_depth_controlnet.api.json',
@@ -125,4 +126,23 @@ test('costume accessories get explicit wearing positions in the prompt', () => {
     extraImages: [],
   } as any
   assert.match(buildRecipePrompt(recipe, 'realistic'), /• 配饰：新月包拿在一只手中，手握提手或包身.*真实地握住.*挎在小臂或肩上/)
+})
+
+test('four-image preset adds an optional face slot as image_4 and drops it when no face is uploaded', () => {
+  const wf = COMFYUI_WORKFLOW_TEMPLATES.qwen21_multiref_4img.workflow as Record<string, { inputs: Record<string, any> }>
+  assert.deepEqual(wf['8'].inputs['images.image_4'], ['15', 0])
+  const base = COMFYUI_WORKFLOW_TEMPLATES.qwen21_multiref.workflow as Record<string, { inputs: Record<string, any> }>
+  assert.deepEqual(wf['9'].inputs, base['9'].inputs)
+  const pruned = JSON.parse(pruneOptionalImageNodes(JSON.stringify(wf), []))
+  assert.equal(pruned['15'], undefined)
+  assert.equal(pruned['8'].inputs['images.image_4'], undefined)
+  assert.ok(JSON.parse(pruneOptionalImageNodes(JSON.stringify(wf), ['15']))['15'])
+  const prompt = buildRecipePrompt({
+    portrait: { id: 'p', 原图: 'a', 缩略图: 'a', 标题: '发型', 发型名称: '唐风女式·高盘髻', 发长: '古风发髻', 分区: '汉服发型', source: 'hanfu', 无脸: true, 性别: '女' } as any,
+    costume: { id: 'c', 服装名称: '襦裙', 原图: 'b', 缩略图: 'b' } as any,
+    pose: { id: 'x', 姿势名称: '站立', 角度: '正面' } as any,
+  }, 'realistic', [{ id: 'f', name: 'face.jpg', url: 'data:', role: 'face' }])
+  assert.match(prompt, /提供的 4 张参考图/)
+  assert.match(prompt, /脸型、五官与肤色以图4的人脸为准/)
+  assert.match(prompt, /• 人脸：图4是人脸参考/)
 })

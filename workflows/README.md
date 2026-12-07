@@ -5,6 +5,7 @@
 | 文件 | 预设 id | 下拉名称 | 人像节点 | 服装节点 | 姿势节点 | 提示词节点 | 主要模型 / LoRA |
 |---|---|---|---|---|---|---|---|
 | `qwen_image_2_1_multiref.api.json` | `qwen21_multiref` | Qwen Image 2.1 多图编辑（人像+服装+姿势）· **默认，已实测跑通** | #1 | #2 | #3 | #8 | qwen_image_2.1_int8_convrot、qwen3vl_8b_int8_convrot、qwen_image_2.1_vae_bf16（无 LoRA，25 步） |
+| `qwen_image_2_1_multiref_4img.api.json` | `qwen21_multiref_4img` | Qwen Image 2.1 四图编辑（人像/发型+服装+姿势+人脸） | #1 | #2 | #3 | #8 | 与默认多图编辑完全相同；另有 #15 图4 人脸参考（可选，接 `images.image_4`），尚未实测 |
 | `qwen_image_2_1_int8_3img.api.json` | `qwen21_int8_3img` | Qwen Image 2.1 三图合成（人像+服装+姿势）· 本机 int8 · Turbo 4步 | #1 | #2 | #3 | #9 | 同上 + VNCCS PoseStudioV3 LoRA（#5）+ viggle Turbo 4step r64 LoRA（#13），4 步 / cfg 1 |
 | `qwen_image_2_1_int8_2img.api.json` | `qwen21_int8_2img` | Qwen Image 2.1 双图姿态迁移（人像+姿势）· 本机 int8 · Turbo 4步 | #1 | — | #2 | #9 | 同上 |
 | `qwen_image_2_1_depth_controlnet.api.json` | `qwen21_depth` | Qwen Image 2.1 深度图控制姿势（人像+服装+T8 深度图）· Fun ControlNet | #1 | #2 | #3（深度图） | #8 | 与默认多图编辑相同的三个模型 + Fun ControlNet Union int8（#18），强度 0.8，25 步 |
@@ -30,6 +31,7 @@ int8 三图 / 双图预设的模型链：`UNETLoader(#4) → LoraLoaderModelOnly
 - Turbo LoRA 的 `lora_name` 为 `Qwen\Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors`（Windows 路径分隔符；JSON 中写作 `Qwen\\...`）。Linux / macOS 上的 ComfyUI 请改为 `Qwen/...`。
 - 想要更高质量可改用 6 步版 Turbo LoRA：把节点 #13 的 `lora_name` 换成 `Qwen\Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors` 或 `Qwen\Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r256.safetensors`，并把节点 #10 的 `steps` 改为 6。
 - `qwen21_int8_3img` / `qwen21_int8_2img` **尚未实测**（PoseStudio LoRA 与 Turbo LoRA 叠加、配合 `QwenImage21Cache` 的效果未验证）；如出现问题可先把节点 #5 的 `strength_model` 调低，或改用默认的多图编辑预设。
+- **四图预设（`qwen21_multiref_4img`）** 与默认 `qwen21_multiref` 用同一套模型与参数，只多一个可选的图4 人脸参考：在合成台「工作流高级参数」里上传一张清晰正脸照，人物的脸按它生成，发型/头饰仍按图1（适合汉服发型、头饰这类没有人脸的素材）。不上传时提交前自动去掉 #15，等同三图。参考图越多，显存占用和耗时略增。**尚未实测。**
 - 原 Qwen Image Edit 2509 三图/双图预设（`qwen2509_3img` / `qwen2509_2img`）已移除；浏览器里保存的旧预设（含旧 id `qwen21_3img` / `qwen21_2img`）会自动切回默认的 `qwen21_multiref`。
 - LoadImage 节点里的图片名只是占位，合成台运行时会自动上传并替换为当前选中的参考图。
 - 源码中的模板定义见 `src/services/aiGenerator.ts`（`COMFYUI_WORKFLOW_TEMPLATES`），本目录的 int8 文件由模板导出，`tests/comfy-presets.test.ts` 会校验两者一致。

@@ -572,6 +572,8 @@ const dict: Record<string, string> = {
   "microsoft/mai-image-2.6-flash（支持参考图）": "microsoft/mai-image-2.6-flash (supports reference images)",
   "Qwen/Qwen-Image-Edit-2511（图像编辑）": "Qwen/Qwen-Image-Edit-2511 (image editing)",
   "Qwen/Qwen-Image（文生图）": "Qwen/Qwen-Image (text-to-image)",
+  " 上传一张清晰正脸照，人物的脸以此图为准；不选则只用三图。": " Upload a clear front-facing face photo; the face follows this image. Leave empty to use three images only.",
+  "Qwen Image 2.1 四图编辑（人像/发型+服装+姿势+人脸）": "Qwen Image 2.1 four-image edit (portrait/hairstyle + costume + pose + face)",
   "Qwen Image 2.1 深度图控制姿势（人像+服装+T8 深度图）· Fun ControlNet": "Qwen Image 2.1 depth-controlled pose (portrait + costume + T8 depth map) · Fun ControlNet",
   "[ComfyUI] 深度图控制预设只支持图库姿势（自带深度图）；上传的姿势照片请改用多图编辑预设。": "[ComfyUI] The depth-control preset only supports gallery poses (with depth maps); use the multi-image edit preset for uploaded pose photos.",
   "Qwen Image 2.1 多图编辑（人像+服装+姿势）": "Qwen Image 2.1 multi-image edit (portrait + costume + pose)",

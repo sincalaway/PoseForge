@@ -72,7 +72,7 @@ export function WorkflowParameters({ onPreview, onUploadingChange }: { onPreview
     updateComfyUiParams({ parameterOverrides: { workflowId: identity, values } })
   }
   const renderControl = (control: WorkflowControl) => <ParameterField key={control.type === 'number' ? `${control.key}:${saved[control.nodeId]?.[control.input] ?? control.value}` : control.key} control={control} value={saved[control.nodeId]?.[control.input] ?? control.value} overridden={Object.hasOwn(saved[control.nodeId] || {}, control.input)} onChange={(value) => change(control, value)} onReset={() => change(control)} />
-  const upload = async (event: ChangeEvent<HTMLInputElement>, nodeId: string, role?: 'character_sheet') => {
+  const upload = async (event: ChangeEvent<HTMLInputElement>, nodeId: string, role?: 'character_sheet' | 'face') => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
@@ -105,7 +105,7 @@ export function WorkflowParameters({ onPreview, onUploadingChange }: { onPreview
         <Button type="button" variant="outline" className="min-h-11" disabled={uploading !== null} onClick={() => imageInputs.current[image.nodeId]?.click()}>{selected ? t('替换图片') : t('选择图片')}</Button>
         {selected && <><p className="break-all text-xs" title={selected.name}>{selected.name}</p><p className="text-xs text-muted-foreground">{t('已选择，生成时上传')}</p></>}
         {uploading === image.nodeId && <p role="status" className="text-xs">{t('正在读取图片…')}</p>}
-        {selected ? <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={uploading !== null} aria-label={t('清除{label}', { label: image.label })} onClick={() => setWorkflowImage(image.nodeId, null, identity)}>{t('清除图片')}</Button> : <p className="text-xs text-muted-foreground">{image.optional ? t('未选择（可选），可添加参考图片。') : t('默认沿用工作流原图；选择后替换，清除后恢复原图。')}{image.role === 'character_sheet' && t(' 可选择完整角色设定集，人物身份与外观以此图为准。')}</p>}
+        {selected ? <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={uploading !== null} aria-label={t('清除{label}', { label: image.label })} onClick={() => setWorkflowImage(image.nodeId, null, identity)}>{t('清除图片')}</Button> : <p className="text-xs text-muted-foreground">{image.optional ? t('未选择（可选），可添加参考图片。') : t('默认沿用工作流原图；选择后替换，清除后恢复原图。')}{image.role === 'character_sheet' && t(' 可选择完整角色设定集，人物身份与外观以此图为准。')}{image.role === 'face' && t(' 上传一张清晰正脸照，人物的脸以此图为准；不选则只用三图。')}</p>}
       </div>
     })}</div>}
     {isPending && identity && <p role="status" className="text-xs text-muted-foreground">{t('正在读取节点参数…')}</p>}
