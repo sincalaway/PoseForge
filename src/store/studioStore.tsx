@@ -92,7 +92,7 @@ interface StudioContextValue {
   togglePortrait: (item: PortraitItem) => void
   toggleCostume: (item: CostumeItem) => void
   togglePose: (item: PoseItem) => void
-  addExtraImage: (item: { name: string; url: string }) => void
+  addExtraImage: (item: { name: string; url: string; kind?: 'character' }) => void
   removeExtraImage: (id: string) => void
   updateExtraImageName: (id: string, name: string) => void
   setWorkflowImage: (nodeId: string, image: ExtraReferenceImage | null, identity: string) => void
@@ -312,11 +312,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     toast.success(remove ? t('已移除姿势') : t('已选姿势：{name}（{angle}）', { name: poseName(item), angle: `${term(item.角度)}${useDepth ? t(' · 深度图') : ''}` }))
   }
 
-  const addExtraImage = (item: { name: string; url: string }) => {
+  const addExtraImage = (item: { name: string; url: string; kind?: 'character' }) => {
     const newImg: ExtraReferenceImage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: item.name || '附加参考',
       url: item.url,
+      ...(item.kind ? { kind: item.kind } : {}),
     }
     setRecipe((r) => ({
       ...r,

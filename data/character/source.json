@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/anhao/ai-pose-gallery-zh",
+  "revision": "b32ad4d",
+  "license": "MIT (Copyright (c) 2026 Anhao)",
+  "files": ["data/character-zh.json", "data/character-meta-zh.json", "data/i18n/en/characters.json", "img/character/*.webp", "thumbs/character/*.webp"],
+  "count": 1000,
+  "note": "原创角色卡（3:2，左正/侧/背三视图 + 右服装拆解与色卡）。仅引入角色卡数据与图片，未同步上游其他代码。"
+}

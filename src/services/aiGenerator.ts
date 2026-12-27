@@ -345,7 +345,9 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   }
   for (const extra of recipe.extraImages || []) {
     clauses.push(
-      `• 附加参考：融合图${idx}（${extra.name || '补充元素'}）中的元素、配饰、背景或光影细节。`
+      extra.kind === 'character'
+        ? `• 角色卡：图${idx}（${extra.name || '角色设定卡'}）是角色设定卡（左侧正/侧/背三视图，右侧服装拆解与色卡），人物的脸、发型、身材、服装与配色与图${idx}一致，保持同一个角色${recipe.portrait || recipe.costume ? '（其他参考图明确指定的部分以对应参考图为准）' : ''}；只生成一个完整的人物，不复制设定卡的多视图排版、分格、文字、色卡或人台拆解。`
+        : `• 附加参考：融合图${idx}（${extra.name || '补充元素'}）中的元素、配饰、背景或光影细节。`
     )
     idx++
   }
@@ -427,7 +429,7 @@ export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
   }
   for (const extra of recipe.extraImages || []) {
     list.push({
-      tag: `图${idx++} · 附加`,
+      tag: `图${idx++} · ${extra.kind === 'character' ? '角色卡' : '附加'}`,
       sub: extra.name || '自定义参考图',
       src: extra.url,
     })

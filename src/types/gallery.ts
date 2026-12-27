@@ -79,9 +79,33 @@ export interface PortraitItem {
   检索: string
 }
 
+/** 原创角色卡（来自 anhao/ai-pose-gallery-zh，MIT），3:2 左三视图 + 右服装拆解 */
+export interface CharacterCardItem {
+  id: string
+  姓名: string
+  性别: string
+  年龄: string
+  身高: string
+  画风: string
+  分类: string
+  发型: string
+  标题: string
+  标签: string[]
+  穿搭摘要: string
+  色卡: string[]
+  宽: number
+  高: number
+  字节数: number
+  缩略图: string
+  原图: string
+  检索: string
+}
+
 export interface ExtraReferenceImage {
   /** character_sheet：角色设定集；face：人脸参考（四图预设的可选图4） */
   role?: 'character_sheet' | 'face'
+  /** character：从原创角色卡库加入的角色设定卡（附加参考图） */
+  kind?: 'character'
   id: string
   name: string
   url: string

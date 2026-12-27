@@ -34,17 +34,7 @@ function FlagGB() {
   )
 }
 
-function FlagTH() {
-  return (
-    <svg viewBox="0 0 30 20" aria-hidden="true" className="h-full w-full">
-      <rect width="30" height="20" fill="#a51931" />
-      <rect y="3.33" width="30" height="13.34" fill="#f4f5f8" />
-      <rect y="6.67" width="30" height="6.66" fill="#2d2a4a" />
-    </svg>
-  )
-}
-
-const FLAGS: Record<Lang, () => React.JSX.Element> = { zh: FlagCN, en: FlagGB, th: FlagTH }
+const FLAGS: Record<Lang, () => React.JSX.Element> = { zh: FlagCN, en: FlagGB }
 
 function FlagBox({ lang }: { lang: Lang }) {
   const Flag = FLAGS[lang]
@@ -55,7 +45,7 @@ function FlagBox({ lang }: { lang: Lang }) {
   )
 }
 
-/** 窄屏：只显示当前语言的国旗，点击展开三种语言 */
+/** 窄屏：只显示当前语言的国旗，点击展开两种语言 */
 export function LanguageMenu({ className }: { className?: string }) {
   const lang = useLang()
   return (

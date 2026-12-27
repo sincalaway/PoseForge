@@ -56,6 +56,7 @@
 - **姿势库：** 中文检索与分类、按组或单张浏览、多角度切换、高清预览和下载；可在素体白模与深度图之间切换。
 - **服装库：** 现实服装、CharaDB 动漫服装、GIA 动漫服装及中国历代服饰；按来源、分类和标签筛选，查看中文描述与提示词。
 - **人像库：** 按分区、发长、发型、精选题集和热门榜单筛选。
+- **原创角色卡库：** 1,000 张 3:2 角色设定卡（左侧正/侧/背三视图，右侧服装拆解与色卡），单独一个栏目；按 13 个分类、画风和性别筛选，可一键加入合成台作为角色参考。
 - **AI 合成台：** 将人像、服装、姿势和自定义附加参考图组合成配方；支持参考拼图、结构化提示词、图片生成记录及本地历史，姿势槽位支持素体白模/深度图切换。
 - **图像生成接口：** Gemini、OpenAI GPT Image、百炼 Qwen、火山 Doubao、Pollinations、ModelScope，以及本地 ComfyUI。服务可用性、模型权限和额度以各提供方为准；代码内提供选项不代表已对外部服务逐一实测。
 - **扩展接口：** 新增 provider 的类型、配置、适配器和代理注册步骤见 [图片生成 provider 适配器开发指南](docs/image-provider-adapters.md)。
@@ -81,9 +82,10 @@
 | 汉服服装与内搭（形与衣，900×1600） | 309 | 618 | — |
 | 汉服发型与头饰配饰（形与衣，900×1600） | 182 | 364 | — |
 | 汉服姿势（形与衣，163 组 × 5 角度，无深度图） | 815 | 1,630 | — |
-| **合计** | **8,428** | **17,610** | **1,760** |
+| 原创角色卡（1536×1024） | 1,000 | 2,000 | — |
+| **合计** | **9,428** | **19,610** | **1,760** |
 
-本地 `img/` 与 `thumbs/` 各有 8,805 张文件（含 T8 新增 1,217 张、goohai 证件照 198 张、形与衣汉服 1,306 张）。新增的 PoseForge 集包含 73 张 900×1200 WebP 原图和对应缩略图；其中 PF-C-0007 正面图同时作为主图与视角图引用，只按一张图片计数。远程参考图依赖来源站点可用性，不属于本地镜像文件。
+本地 `img/` 与 `thumbs/` 各有 9,805 张文件（含 T8 新增 1,217 张、goohai 证件照 198 张、形与衣汉服 1,306 张、原创角色卡 1,000 张）。新增的 PoseForge 集包含 73 张 900×1200 WebP 原图和对应缩略图；其中 PF-C-0007 正面图同时作为主图与视角图引用，只按一张图片计数。远程参考图依赖来源站点可用性，不属于本地镜像文件。
 
 新增服饰集由 `sincalaway` 提供，共 50 套、24 个视角、73 张唯一 WebP 原图（另含 73 张缩略图）。30 个文件名中原有的换行符已规范化，来源及授权记录见 [`data/poseforge/source.json`](data/poseforge/source.json)；授权仅限在 PoseForge 仓库内公开展示与分发，不构成通用开放许可。
 
@@ -96,6 +98,10 @@
 从 [ban-ge/hanfu-pose](https://github.com/ban-ge/hanfu-pose)《形与衣》汉服人物参考图库（提交 `ad30a9c`）收录 289 套服装、20 件内搭、115 款发型、67 件头饰配饰和 163 组姿势（每组正面、斜侧、侧面、俯视、仰视 5 个角度），全部单独分类：服装库「汉服」按钮（按朝代分为 汉服・秦/汉/唐/宋/元/明/清/民国 等，另有「汉服内搭」），人像库「汉服发型」「汉服配饰」两个标签，姿势库「汉服・形与衣」体系。发型和头饰图只有头发与饰物、没有人脸，选用时提示词会改为「梳此发型 / 戴此头饰，脸部自然生成」；每条服装、发型、配饰和姿势都附带源项目的中文描述，生图时写进提示词。汉服姿势没有深度图，深度模式下仍使用原图。导入时已按 SHA-256 与 dHash 和现有图库逐一比对，没有重复。
 
 图片版权归作者 ban-ge，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权，可商用，使用和再分发时须注明作者与来源。本仓库的改动：服装与发型 PNG 转为 WebP（质量 88，尺寸不变），生成 300px 宽缩略图，重命名文件，删去描述里的影视配色参考说明；示例照片未收录。许可原文见 [`data/hanfu/LICENSE-images`](data/hanfu/LICENSE-images)，来源记录见 [`data/hanfu/source.json`](data/hanfu/source.json)，导入脚本 `scripts/import_hanfu_pose.py`。数据位于 `data/{costume,portrait,pose}-hanfu-zh.json`，图片位于 `img|thumbs/{costumes,portraits,poses}/hanfu/`。素材为 AI 辅助创作，形制与礼制细节请结合史料核对。
+
+### 原创角色卡收录
+
+从上游 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gallery-zh)（MIT，提交 `b32ad4d`）引入 1,000 张原创角色卡，独立放在侧边栏「原创角色卡库」（`/characters`），不混入人像或服装库。共 13 个分类（纯欲辣妹、泳装度假、甜美少女、礼服派对、国风雅韵、都市职场、街头潮酷、甜美哥特、幻想立绘、法式复古、日韩日常、学院制服、运动休闲），写实 919 张、二次元 81 张，提供中文和英文名称。加入合成台后作为「角色卡」附加参考图，提示词会要求保持同一角色、只生成一个人，不复制设定卡的多视图排版。只引入了角色卡数据和图片，上游的角色卡创作台、MCP 等其他代码没有同步。来源记录见 [`data/character/source.json`](data/character/source.json)。
 
 ## ComfyUI 使用方式
 
@@ -180,7 +186,7 @@ ComfyUI 端口和跨域由**启动参数**决定，改法：
 | `src/services/aiGenerator.ts` → `comfyCandidateUrls()` | 「检测连接」失败后自动尝试的地址列表（当前 8188、8000） |
 | `vite.config.ts` → `COMFYUI_URL` | 本地 `pnpm dev` 时 `/comfy` 代理指向的地址（当前 8188）；也可用环境变量 `COMFYUI_URL=http://127.0.0.1:8188 pnpm dev` 覆盖 |
 | `src/store/studioConfig.ts` → `LEGACY_COMFY_BASE_URLS` | 仅用于 v1 旧配置迁移；不要把自己常用的端口加进去，否则可能被重置 |
-| `src/routes/settings.tsx`、`src/routes/studio.tsx`、`src/i18n/locales/*.ts` | 提示文案里写到的端口（改默认端口时一并更新，en/th 键需与中文一致） |
+| `src/routes/settings.tsx`、`src/routes/studio.tsx`、`src/i18n/locales/*.ts` | 提示文案里写到的端口（改默认端口时一并更新，en 键需与中文一致） |
 
 改完运行 `pnpm test` 和 `npx tsc -b`，推送 main 后自动部署。
 
@@ -239,7 +245,7 @@ Cloudflare 安装依赖后，构建命令会带上图库素材。**只有完成�
 
 PoseForge 基于 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gallery-zh)（MIT 协议，Copyright (c) 2026 Anhao）二次开发，原版权声明保留在 [LICENSE](LICENSE) 中。为保持仓库简洁，本仓库提交历史已整理为单一初始提交；上游的完整开发历史请查看原仓库。感谢上游作者及贡献者：anhao（Alone88）、H-Bole、jasoncai0、Angel-Gril、sanaung199635-jpg 等。
 
-T8 素材来自 [T8mars/AI-Pose-Workbench-T8](https://github.com/T8mars/AI-Pose-Workbench-T8)，详见上文「T8 素材收录」。证件照服装与发型来自 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（GPL-3.0），详见上文「证件照服装与发型收录」。汉服服装、内搭、发型、头饰配饰与姿势来自 ban-ge 的 [《形与衣》汉服人物参考图库](https://github.com/ban-ge/hanfu-pose)（图片 CC BY 4.0），详见上文「汉服服装、发型、配饰与姿势收录（形与衣）」。
+T8 素材来自 [T8mars/AI-Pose-Workbench-T8](https://github.com/T8mars/AI-Pose-Workbench-T8)，详见上文「T8 素材收录」。证件照服装与发型来自 [goohai/Goohaitools-comfyui](https://github.com/goohai/Goohaitools-comfyui)（GPL-3.0），详见上文「证件照服装与发型收录」。原创角色卡来自上游 anhao/ai-pose-gallery-zh，详见上文「原创角色卡收录」。汉服服装、内搭、发型、头饰配饰与姿势来自 ban-ge 的 [《形与衣》汉服人物参考图库](https://github.com/ban-ge/hanfu-pose)（图片 CC BY 4.0），详见上文「汉服服装、发型、配饰与姿势收录（形与衣）」。
 
 本仓库已不再自动同步上游，相关工作流与脚本均已移除。
 

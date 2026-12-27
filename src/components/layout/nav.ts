@@ -1,6 +1,7 @@
 import type { LinkProps } from '@tanstack/react-router'
 import {
   BookOpenIcon,
+  IdCardIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   PersonStandingIcon,
@@ -15,7 +16,7 @@ export interface NavItem {
   to: NonNullable<LinkProps['to']>
   icon: LucideIcon
   badge?: string
-  countKey?: 'poses' | 'costumes' | 'portraits'
+  countKey?: 'poses' | 'costumes' | 'portraits' | 'characters'
 }
 
 export interface NavGroup {
@@ -38,6 +39,10 @@ export const navGroups: NavGroup[] = [
       { title: '服装穿搭库', to: '/costumes', icon: ShirtIcon, countKey: 'costumes' },
       { title: '人像颜值库', to: '/portraits', icon: UserRoundIcon, countKey: 'portraits' },
     ],
+  },
+  {
+    label: '原创角色卡',
+    items: [{ title: '原创角色卡库', to: '/characters', icon: IdCardIcon, countKey: 'characters' }],
   },
   {
     label: '配置与说明',
