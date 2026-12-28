@@ -34,6 +34,7 @@ test('every built-in ComfyUI preset links only to existing nodes and outputs', (
 test('exported workflow files match the built-in templates', () => {
   const files = {
     qwen21_multiref: 'workflows/qwen_image_2_1_multiref.api.json',
+    qwen21_multiref_w4a8: 'workflows/qwen_image_2_1_multiref_w4a8.api.json',
     qwen21_multiref_4img: 'workflows/qwen_image_2_1_multiref_4img.api.json',
     qwen21_int8_3img: 'workflows/qwen_image_2_1_int8_3img.api.json',
     qwen21_int8_2img: 'workflows/qwen_image_2_1_int8_2img.api.json',
@@ -145,4 +146,13 @@ test('four-image preset adds an optional face slot as image_4 and drops it when 
   assert.match(prompt, /提供的 4 张参考图/)
   assert.match(prompt, /脸型、五官与肤色以图4的人脸为准/)
   assert.match(prompt, /• 人脸：图4是人脸参考/)
+})
+
+test('W4A8 preset only swaps the text encoder of the tested multiref preset', () => {
+  const base = JSON.parse(JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES.qwen21_multiref.workflow))
+  const wf = JSON.parse(JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES.qwen21_multiref_w4a8.workflow))
+  assert.equal(wf['6'].inputs.clip_name, 'qwen3vl_8b_w4a8.safetensors')
+  assert.equal(base['6'].inputs.clip_name, 'qwen3vl_8b_int8_convrot.safetensors')
+  for (const w of [base, wf]) { delete w['6'].inputs.clip_name; delete w['6']._meta; delete w['11'].inputs.filename_prefix }
+  assert.deepEqual(wf, base)
 })

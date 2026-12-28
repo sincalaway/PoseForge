@@ -557,7 +557,7 @@ function extractUniversalImage(json: any): string | null {
 type ComfyNode = { class_type: string; inputs: Record<string, any>; _meta?: { title?: string; studio?: { imageRole?: string; optional?: boolean } } }
 type ComfyWorkflow = Record<string, ComfyNode>
 
-export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_multiref_4img' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'qwen21_depth'
+export type ComfyPresetId = 'qwen21_multiref' | 'qwen21_multiref_w4a8' | 'qwen21_multiref_4img' | 'qwen21_int8_3img' | 'qwen21_int8_2img' | 'qwen21_depth'
 
 /** 已移除或改名的旧预设 id（迁移时统一切回默认的 qwen21_multiref） */
 export const LEGACY_COMFY_PRESET_IDS = ['qwen2509_3img', 'qwen2509_2img', 'qwen21_3img', 'qwen21_2img'] as const
@@ -751,6 +751,19 @@ function buildQwen21FourImageWorkflow(): ComfyWorkflow {
   return wf
 }
 
+/** Comfy-Org 官方 Qwen-Image-2.1 仓库 text_encoders 目录里的 W4A8 编码器（约 6.31 GB，比 int8 版少约 2.9 GB） */
+export const QWEN3VL_W4A8_CLIP = 'qwen3vl_8b_w4a8.safetensors'
+
+// Qwen Image 2.1 多图编辑 · W4A8 编码器：与已实测的 qwen21_multiref 完全相同，只把 CLIPLoader #6 换成 W4A8 版，
+// 显存/内存占用更低。可选预设，默认仍是 qwen21_multiref。
+function buildQwen21W4a8Workflow(): ComfyWorkflow {
+  const wf: ComfyWorkflow = JSON.parse(JSON.stringify(qwen21MultiReferenceWorkflow))
+  wf['6'].inputs.clip_name = QWEN3VL_W4A8_CLIP
+  wf['6']._meta = { ...wf['6']._meta, title: '加载 Qwen3-VL 8B 编码器 (W4A8)' }
+  wf['11'].inputs.filename_prefix = 'Qwen_image_2.1_w4a8'
+  return wf
+}
+
 /** 移除未上传图片的可选 LoadImage（_meta.studio.optional）以及引用它的连线 */
 export function pruneOptionalImageNodes(workflowJson: string, keepNodeIds: string[]): string {
   const wf: ComfyWorkflow = JSON.parse(workflowJson)
@@ -774,6 +787,11 @@ export const COMFYUI_WORKFLOW_TEMPLATES: Record<
   qwen21_multiref: {
     label: 'Qwen Image 2.1 多图编辑（人像+服装+姿势）',
     workflow: qwen21MultiReferenceWorkflow as ComfyWorkflow,
+    defaults: { promptNodeId: '8', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
+  },
+  qwen21_multiref_w4a8: {
+    label: 'Qwen Image 2.1 多图编辑（人像+服装+姿势）· W4A8 编码器 · 省约 2.9 GB',
+    workflow: buildQwen21W4a8Workflow(),
     defaults: { promptNodeId: '8', portraitNodeId: '1', costumeNodeId: '2', poseNodeId: '3', stitchedNodeId: 'none' },
   },
   qwen21_multiref_4img: {
@@ -1659,7 +1677,7 @@ async function generateWithComfyUi(params: {
   // 2. 注入提示词节点
   if (cp.promptNodeId && cp.promptNodeId !== 'none' && workflow[cp.promptNodeId]?.inputs) {
     const inputs = workflow[cp.promptNodeId].inputs
-    const comfyPrompt = cp.workflowPreset === 'qwen21_multiref' || cp.workflowPreset === 'qwen21_multiref_4img' || cp.workflowPreset === 'qwen21_depth'
+    const comfyPrompt = cp.workflowPreset === 'qwen21_multiref' || cp.workflowPreset === 'qwen21_multiref_w4a8' || cp.workflowPreset === 'qwen21_multiref_4img' || cp.workflowPreset === 'qwen21_depth'
       ? prompt.replace(/图([1-9]\d*)/g, '<image$1>').replace(/图一/g, '<image1>')
       : prompt
     for (const field of ['prompt', 'text', 'string', 'positive']) {
