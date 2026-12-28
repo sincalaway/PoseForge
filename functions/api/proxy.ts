@@ -17,13 +17,8 @@ export interface ProxyEnv {
  * 默认允许转发的上游 origin 规则。
  */
 const DEFAULT_ALLOWED_ORIGINS = [
-  'https://dashscope.aliyuncs.com', // 阿里云百炼 / Qwen
-  'https://ark.cn-beijing.volces.com', // 火山方舟 / Doubao
-  'https://generativelanguage.googleapis.com', // Google Gemini
   'https://api.openai.com', // OpenAI
-  'https://gen.pollinations.ai', // Pollinations
   'https://api-inference.modelscope.cn', // ModelScope API-Inference
-  'https://api.pixai.art', // PixAI
 ]
 
 function matchOriginRule(target: URL, rawRule: string): boolean {
@@ -120,7 +115,7 @@ export const handleProxy = async (context: { request: Request; env?: ProxyEnv })
   }
 
   const forwardHeaders = new Headers()
-  for (const key of ['content-type', 'authorization', 'x-goog-api-key', 'x-dashscope-async', 'x-modelscope-async-mode', 'x-modelscope-task-type']) {
+  for (const key of ['content-type', 'authorization', 'x-modelscope-async-mode', 'x-modelscope-task-type']) {
     const val = request.headers.get(key)
     if (val) forwardHeaders.set(key, val)
   }
@@ -129,9 +124,7 @@ export const handleProxy = async (context: { request: Request; env?: ProxyEnv })
     const limited = request.method === 'GET' ? null : limitBodySize(request.body, MAX_BODY_BYTES)
     // Workers derives Content-Length from fixed-length values (never a generic stream).
     // Bound reads before buffering so chunked uploads cannot exhaust memory.
-    const body = target.origin === 'https://api.pixai.art' && limited
-      ? new Uint8Array(await new Response(limited).arrayBuffer())
-      : limited
+    const body = limited
     const upstream = await fetch(target.toString(), {
       method: request.method,
       headers: forwardHeaders,

@@ -2,7 +2,7 @@
 
 ## 当前结构
 
-合成台统一调用 `generateCharacterImage()`。该 facade 负责校验配置、整理参考图，并生成统一的 `{ imageUrl, modelUsed, providerUsed }` 结果；具体服务由 `src/services/providers/registry.ts` 中的 `ImageProviderAdapter` 分派。adapter 收到统一的提示词、模型、Key、参考图 URL/Base64 和请求配置，返回图片 URL 或 data URL。旧 Gemini、GPT、Qwen、Doubao 仍通过兼容 adapter 执行原协议，不改变已保存的配置和请求行为；ComfyUI 的既有工作流执行也保留。
+合成台统一调用 `generateCharacterImage()`。该 facade 负责校验配置、整理参考图，并生成统一的 `{ imageUrl, modelUsed, providerUsed }` 结果；具体服务由 `src/services/providers/registry.ts` 中的 `ImageProviderAdapter` 分派。adapter 收到统一的提示词、模型、Key、参考图 URL/Base64 和请求配置，返回图片 URL 或 data URL。当前只注册三种接口：OpenAI 兼容接口（`gpt`，通过兼容 adapter 执行原协议）、ModelScope 和本机 ComfyUI。
 
 ## 新增一家服务
 
@@ -16,6 +16,5 @@
 
 ## 本次新增服务的限制
 
-- Pollinations 使用 `POST /v1/images/generations` 和 OpenAI 兼容图片响应，并用 `image` 字段传参考图；模型目录和计费规则可能变化，请以 [官方 API 文档](https://gen.pollinations.ai/docs) 为准。官方建议浏览器应用通过 BYOP OAuth 获取用户授权 Key；本项目当前是本机浏览器保存 Key 的既有模式。
 - ModelScope API-Inference 使用 `POST /v1/images/generations` 提交异步任务，再通过 `GET /v1/tasks/{task_id}` 轮询，每 5 秒一次，最多等待 5 分钟。具体模型及配额以 [ModelScope API-Inference 文档](https://www.modelscope.cn/docs/model-service/API-Inference/intro) 为准。
-- 两家新增服务的 adapter 均会拒绝 `data:` 参考图。本地上传/Base64 与三合一拼图暂时不支持；请使用服务端可访问的图片 URL，并按需要关闭三合一合成图。代码中存在模型选项不代表已对外部服务、模型权限及生成结果逐一实测。
+- ModelScope 的参考图统一转成 JPEG Base64 发送（服务器拉不到 workers.dev 等境外地址），本地上传图与三合一拼图都可用。代码中存在模型选项不代表已对外部服务、模型权限及生成结果逐一实测。

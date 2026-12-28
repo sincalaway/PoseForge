@@ -1,4 +1,3 @@
-import { PIXAI_FLASH_MODEL } from '@/services/pixai'
 import { ReferenceComparisonDialog } from '@/components/common/ReferenceComparisonDialog'
 import { ImageViewer } from '@/components/common/ImageViewer'
 import { useQueryClient } from '@tanstack/react-query'
@@ -66,14 +65,10 @@ import type { RandomScope, ReferenceSlot } from '@/lib/randomRecipe'
 import { selectCostumeView } from '@/lib/costumeSources'
 import type {
   ComfyUiParams,
-  DoubaoParams,
-  GeminiParams,
   GenerationHistoryItem,
   GptParams,
   ImagePassMode,
   ImageProviderId,
-  QwenParams,
-  PixAiParams,
 } from '@/types/gallery'
 import { costumeName, portraitStyle, portraitTitle, poseName, t, term } from '@/i18n'
 
@@ -82,11 +77,11 @@ export const Route = createFileRoute('/studio')({
   component: StudioPage,
 })
 
-const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pollinations', 'modelscope', 'pixai', 'comfyui']
+const PROVIDER_LIST: ImageProviderId[] = ['gpt', 'modelscope', 'comfyui']
 
 function StudioPage() {
   const {
-    hydrated, activeTask, resumeGeneration, stopTracking, abandonTask, recoverPixAiTask,
+    hydrated, activeTask, resumeGeneration, stopTracking, abandonTask,
     recipe,
     apiConfig,
     history,
@@ -107,11 +102,7 @@ function StudioPage() {
     updateExtraImageName,
     updateApiConfig,
     updateProviderConfig,
-    updatePixAiParams,
     updateGptParams,
-    updateGeminiParams,
-    updateQwenParams,
-    updateDoubaoParams,
     updateComfyUiParams,
     randomizeRecipe,
     randomizeSlot,
@@ -140,9 +131,8 @@ function StudioPage() {
   const supportsInputFidelity = Boolean(getGptInputFidelity(gptModel, 'high') || getGptInputFidelity(gptModel, 'low'))
 
   const activeWorkflowImages = activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
-  const defaultPrompt = buildRecipePrompt(activeProvider === 'pixai' ? { ...recipe, extraImages: [] } : recipe, apiConfig.stylePreset, activeWorkflowImages, recipePromptOptions(apiConfig))
+  const defaultPrompt = buildRecipePrompt(recipe, apiConfig.stylePreset, activeWorkflowImages, recipePromptOptions(apiConfig))
   const prompt = customPrompt ?? defaultPrompt
-  const [recoveryTaskId, setRecoveryTaskId] = useState('')
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [extraUrlInput, setExtraUrlInput] = useState('')
   const [showUrlInput, setShowUrlInput] = useState(false)
@@ -296,14 +286,13 @@ function StudioPage() {
     { label: '人像', node: apiConfig.comfyuiParams.portraitNodeId, image: recipe.portrait },
     { label: '服装', node: apiConfig.comfyuiParams.costumeNodeId, image: recipe.costume },
     { label: '姿势', node: apiConfig.comfyuiParams.poseNodeId, image: recipe.pose },
-  ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? [['人像', recipe.portrait], ['服装', recipe.costume], ['姿势', recipe.pose]].filter(([, image]) => !image).map(([label]) => String(label)) : []
+  ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : []
 
   const extraImages = recipe.extraImages || []
   const hasStitchRefs = Boolean(recipe.portrait || recipe.costume || recipe.pose || extraImages.length > 0)
   const hasAnyRef = hasStitchRefs || activeWorkflowImages.length > 0
 
   const processFiles = async (files: File[]) => {
-    if (activeProvider === 'pixai') { toast.error(t('PixAI 仅支持三张独立参考图，请使用各槽位的上传按钮')); return }
     const imgFiles = files.filter((f) => f.type.startsWith('image/'))
     if (!imgFiles.length) return
     try {
@@ -734,9 +723,7 @@ function StudioPage() {
                 </div>
               )}
 
-              {activeProvider === 'pixai' && <p className="text-xs text-muted-foreground">{t('PixAI 需要人像、服装、姿势各一张，按此顺序上传，不发送拼图。')}{extraImages.length > 0 ? t('请先移除上方附加图后生成。') : t('附加图已禁用，请使用各槽位的上传按钮。')}</p>}
               {/* 显式虚线上传/拖拽/粘贴提示区 */}
-              {activeProvider !== 'pixai' && <>
               <div
                 onClick={() => fileInputRef.current?.click()}
                 className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-3 py-2.5 text-center transition sm:flex-row sm:justify-between ${
@@ -780,7 +767,6 @@ function StudioPage() {
                   </Button>
                 </div>
               )}
-              </>}
             </div>
           </Section>
 
@@ -965,31 +951,6 @@ function StudioPage() {
               </>
             )}
 
-            {activeProvider === 'pixai' && <>
-              <Field label={t('输出比例')}>
-                <Select value={apiConfig.pixaiParams.aspectRatio} onValueChange={(value) => updatePixAiParams({ aspectRatio: value as PixAiParams['aspectRatio'] })}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{['1:1', '2:3', '3:2', '3:4', '4:3', '3:5', '5:3', '9:16', '16:9', '1:3', '3:1'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                </Select>
-              </Field>
-              <Field label={t('分辨率')}>
-                <Select value={apiConfig.pixaiParams.size} onValueChange={(value) => updatePixAiParams({ size: value as PixAiParams['size'] })}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{['1k', '1.5k'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                </Select>
-              </Field>
-              <Field label={t('生成模式')} hint={t('可用模式取决于模型和账号，不支持时会显示接口错误')}>
-                <Select value={apiConfig.pixaiParams.mode} onValueChange={(value) => updatePixAiParams({ mode: value as PixAiParams['mode'] })}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{(providerCfg.model === PIXAI_FLASH_MODEL ? ['default'] : ['default', 'pro', 'ultra']).map((value) => <SelectItem key={value} value={value}>{value === 'default' ? t('模型默认') : value}</SelectItem>)}</SelectContent>
-                </Select>
-              </Field>
-              {showAdvanced && <>
-                {providerCfg.model !== PIXAI_FLASH_MODEL ? <Field label={t('负向提示词')}><Textarea value={apiConfig.pixaiParams.negativePrompt} onChange={(e) => updatePixAiParams({ negativePrompt: e.target.value })} /></Field> : <p className="text-xs text-muted-foreground">{t('Flash 不使用负向提示词。')}</p>}
-                <Field label={t('Seed（留空为随机）')}><Input type="number" step="1" value={apiConfig.pixaiParams.seed ?? ''} onChange={(e) => updatePixAiParams({ seed: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
-              </>}
-            </>}
-
             <Field label={t('画风预设')}>
               <Select
                 value={apiConfig.stylePreset}
@@ -1099,63 +1060,6 @@ function StudioPage() {
             {/* 展开的高级协议专属参数 */}
             {showAdvanced && (
               <>
-                {activeProvider === 'gemini' && (
-                  <>
-                    <Field label={t('Gemini 协议模式')}>
-                      <Select
-                        value={apiConfig.geminiParams.endpointMode}
-                        onValueChange={(v) =>
-                          updateGeminiParams({ endpointMode: v as GeminiParams['endpointMode'] })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="native">Native (:generateContent)</SelectItem>
-                          <SelectItem value="openai_chat">OpenAI Chat (/v1/chat/completions)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field label={t('宽高比 (aspectRatio)')}>
-                      <Select
-                        value={apiConfig.geminiParams.aspectRatio}
-                        onValueChange={(v) =>
-                          updateGeminiParams({ aspectRatio: v as GeminiParams['aspectRatio'] })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="3:4">3:4</SelectItem>
-                          <SelectItem value="9:16">9:16</SelectItem>
-                          <SelectItem value="1:1">1:1</SelectItem>
-                          <SelectItem value="4:3">4:3</SelectItem>
-                          <SelectItem value="16:9">16:9</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field label={t('分辨率 (imageSize)')}>
-                      <Select
-                        value={apiConfig.geminiParams.imageSize}
-                        onValueChange={(v) =>
-                          updateGeminiParams({ imageSize: v as GeminiParams['imageSize'] })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1K">1K</SelectItem>
-                          <SelectItem value="2K">2K</SelectItem>
-                          <SelectItem value="4K">4K</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  </>
-                )}
-
                 {activeProvider === 'gpt' && (
                   <>
                     <Field label={t('调用端点 (endpointMode)')}>
@@ -1264,108 +1168,6 @@ function StudioPage() {
                   </>
                 )}
 
-                {activeProvider === 'qwen' && (
-                  <>
-                    <Field label={t('输出尺寸 (size)')}>
-                      <Select
-                        value={apiConfig.qwenParams.size}
-                        onValueChange={(v) => updateQwenParams({ size: v as QwenParams['size'] })}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1024*1536">1024*1536</SelectItem>
-                          <SelectItem value="928*1664">928*1664</SelectItem>
-                          <SelectItem value="1328*1328">1328*1328</SelectItem>
-                          <SelectItem value="1664*928">1664*928</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field label={t('提示词扩写 (prompt_extend)')}>
-                      <div className="flex h-9 items-center justify-between rounded-xl border bg-background px-3">
-                        <span className="text-xs text-muted-foreground">
-                          {apiConfig.qwenParams.promptExtend ? t('开启') : t('关闭')}
-                        </span>
-                        <Switch
-                          checked={apiConfig.qwenParams.promptExtend}
-                          onCheckedChange={(v) => updateQwenParams({ promptExtend: v })}
-                        />
-                      </div>
-                    </Field>
-                    <Field label={t('反向提示词 (negative_prompt)')}>
-                      <Input
-                        value={apiConfig.qwenParams.negativePrompt}
-                        onChange={(e) => updateQwenParams({ negativePrompt: e.target.value })}
-                        placeholder={t('低分辨率，多余手指，扭曲')}
-                        className="bg-background text-xs"
-                      />
-                    </Field>
-                  </>
-                )}
-
-                {activeProvider === 'doubao' && (
-                  <>
-                    <Field label={t('输出尺寸 (size)')}>
-                      <Select
-                        value={apiConfig.doubaoParams.size}
-                        onValueChange={(v) =>
-                          updateDoubaoParams({ size: v as DoubaoParams['size'] })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1728x2304">1728x2304</SelectItem>
-                          <SelectItem value="2K">2K</SelectItem>
-                          <SelectItem value="4K">4K</SelectItem>
-                          <SelectItem value="1440x2560">1440x2560</SelectItem>
-                          <SelectItem value="2048x2048">2048x2048</SelectItem>
-                          <SelectItem value="2560x1440">2560x1440</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field label={t('组图模式 (sequential)')}>
-                      <Select
-                        value={apiConfig.doubaoParams.sequentialImageGeneration}
-                        onValueChange={(v) =>
-                          updateDoubaoParams({
-                            sequentialImageGeneration:
-                              v as DoubaoParams['sequentialImageGeneration'],
-                          })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="disabled">{t('disabled (单张)')}</SelectItem>
-                          <SelectItem value="auto">{t('auto (组图)')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field label={t('返回格式 (response_format)')}>
-                      <Select
-                        value={apiConfig.doubaoParams.responseFormat}
-                        onValueChange={(v) =>
-                          updateDoubaoParams({
-                            responseFormat: v as DoubaoParams['responseFormat'],
-                          })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="b64_json">b64_json</SelectItem>
-                          <SelectItem value="url">url</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  </>
-                )}
-
                 {activeProvider === 'comfyui' && (
                   <>
                     <Field label={t('三合一拼图节点 (可选)')}>
@@ -1412,7 +1214,7 @@ function StudioPage() {
                   </>
                 )}
 
-                {activeProvider !== 'comfyui' && activeProvider !== 'pixai' && (
+                {activeProvider !== 'comfyui' && (
                   <>
                     <Field label={t('图片传参方式')}>
                       <Select
@@ -1570,11 +1372,7 @@ function StudioPage() {
             </div>
           </Section>
           {activeTask && <Section title={t('待确认任务')} className="@lg/section:grid-cols-1">
-            <p className="break-all text-xs">{activeTask.task ? t('任务 {id}：刷新后查询原任务，不重复提交。', { id: activeTask.task.provider === 'pixai' ? activeTask.task.taskId : activeTask.task.promptId }) : t('提交结果未知或提交前被中断，请核对后端队列；不会自动重试提交。')}</p>
-            {!activeTask.task && activeTask.provider === 'pixai' && <div className="flex flex-wrap gap-2">
-              <Input aria-label={t('PixAI 任务编号')} placeholder={t('已确认的 PixAI 任务编号')} value={recoveryTaskId} onChange={(e) => setRecoveryTaskId(e.target.value)} />
-              <Button disabled={isGenerating || !recoveryTaskId.trim()} onClick={() => void recoverPixAiTask(recoveryTaskId)}>{t('按编号恢复（只查询）')}</Button>
-            </div>}
+            <p className="break-all text-xs">{activeTask.task ? t('任务 {id}：刷新后查询原任务，不重复提交。', { id: activeTask.task.promptId }) : t('提交结果未知或提交前被中断，请核对后端队列；不会自动重试提交。')}</p>
             <div className="flex flex-wrap gap-2">
               <Button disabled={isGenerating || !activeTask.task} onClick={() => void resumeGeneration()}>{t('恢复跟踪')}</Button>
               <Button variant="outline" disabled={!isGenerating} onClick={() => void stopTracking()}>{t('暂停跟踪（保留记录）')}</Button>

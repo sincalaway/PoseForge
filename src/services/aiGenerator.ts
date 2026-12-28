@@ -1,4 +1,3 @@
-import { generateWithPixAi, PIXAI_MODELS, type PixAiTaskHandle, type PreparedPixAiGeneration } from './pixai'
 import type { ApiConfig, ExtraReferenceImage, ImageProviderId, PoseItem, PortraitItem, RecipeState } from '@/types/gallery'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
@@ -27,24 +26,10 @@ export const PROVIDER_META: Record<
     models: ProviderModelOption[]
   }
 > = {
-  gemini: {
-    id: 'gemini',
-    name: 'Google Gemini',
-    shortName: 'Gemini',
-    defaultBaseUrl: 'https://generativelanguage.googleapis.com',
-    docUrl: 'https://ai.google.dev/gemini-api/docs/image-generation',
-    models: [
-      { value: 'gemini-3.1-flash-image-preview', label: 'gemini-3.1-flash-image-preview' },
-      { value: 'gemini-3-pro-image-preview', label: 'gemini-3-pro-image-preview' },
-      { value: 'gemini-2.5-flash-image', label: 'gemini-2.5-flash-image' },
-      { value: 'gemini-2.5-flash-image-preview', label: 'gemini-2.5-flash-image-preview' },
-      { value: 'custom', label: '自定义模型 ID' },
-    ],
-  },
   gpt: {
     id: 'gpt',
-    name: 'OpenAI GPT Image',
-    shortName: 'GPT',
+    name: 'OpenAI 兼容接口',
+    shortName: 'OpenAI',
     defaultBaseUrl: 'https://api.openai.com/v1',
     docUrl: 'https://platform.openai.com/docs/guides/image-generation',
     models: [
@@ -56,50 +41,6 @@ export const PROVIDER_META: Record<
       { value: 'gpt-image-2', label: 'gpt-image-2' },
       { value: 'gpt-image-1.5', label: 'gpt-image-1.5' },
       { value: 'gpt-image-1', label: 'gpt-image-1' },
-      { value: 'custom', label: '自定义模型 ID' },
-    ],
-  },
-  qwen: {
-    id: 'qwen',
-    name: '阿里云百炼 Qwen',
-    shortName: 'Qwen',
-    defaultBaseUrl: 'https://dashscope.aliyuncs.com',
-    docUrl: 'https://help.aliyun.com/zh/model-studio/qwen-image-edit-api',
-    models: [
-      { value: 'qwen-image-3.0-pro', label: 'qwen-image-3.0-pro' },
-      { value: 'qwen-image-2.1-pro', label: 'qwen-image-2.1-pro' },
-      { value: 'qwen-image-2.1-turbo', label: 'qwen-image-2.1-turbo' },
-      { value: 'qwen-image-2.0-pro', label: 'qwen-image-2.0-pro' },
-      { value: 'qwen-image-edit-plus', label: 'qwen-image-edit-plus' },
-      { value: 'custom', label: '自定义模型 ID' },
-    ],
-  },
-  doubao: {
-    id: 'doubao',
-    name: '字节火山方舟 Doubao',
-    shortName: 'Doubao',
-    defaultBaseUrl: 'https://ark.cn-beijing.volces.com',
-    docUrl: 'https://www.volcengine.com/docs/82379/1541523',
-    models: [
-      { value: 'doubao-seedream-5-0', label: 'doubao-seedream-5-0' },
-      { value: 'doubao-seedream-5-0-lite', label: 'doubao-seedream-5-0-lite' },
-      { value: 'doubao-seedream-4-5-251128', label: 'doubao-seedream-4-5-251128' },
-      { value: 'doubao-seedream-4-0-250828', label: 'doubao-seedream-4-0-250828' },
-      { value: 'doubao-seededit-3-0-i2i-250628', label: 'doubao-seededit-3-0-i2i-250628' },
-      { value: 'custom', label: '自定义模型 ID / Endpoint' },
-    ],
-  },
-  pollinations: {
-    id: 'pollinations',
-    name: 'Pollinations',
-    shortName: 'Pollinations',
-    defaultBaseUrl: 'https://gen.pollinations.ai',
-    docUrl: 'https://gen.pollinations.ai/docs',
-    models: [
-      { value: 'microsoft/mai-image-2.6-flash', label: 'microsoft/mai-image-2.6-flash（支持参考图）' },
-      { value: 'qwen/qwen-image-2.1', label: 'qwen/qwen-image-2.1' },
-      { value: 'google/gemini-nano-banana-2.1', label: 'google/gemini-nano-banana-2.1' },
-      { value: 'bytedance/seedream-5.0-flash', label: 'bytedance/seedream-5.0-flash' },
       { value: 'custom', label: '自定义模型 ID' },
     ],
   },
@@ -115,12 +56,6 @@ export const PROVIDER_META: Record<
       { value: 'Tongyi-MAI/Z-Image-Turbo', label: 'Tongyi-MAI/Z-Image-Turbo' },
       { value: 'custom', label: '自定义模型 ID' },
     ],
-  },
-  pixai: {
-    id: 'pixai', name: 'PixAI', shortName: 'PixAI',
-    defaultBaseUrl: 'https://api.pixai.art',
-    docUrl: 'https://platform.pixai.art/en/docs/api-v2/image/createImage',
-    models: PIXAI_MODELS,
   },
   comfyui: {
     id: 'comfyui',
@@ -1793,8 +1728,8 @@ export async function generateCharacterImage(params: {
   prompt: string
   config: ApiConfig
   onProgress?: (p: GenerationProgress) => void
-  onSubmitting?: (prepared?: PreparedComfyGeneration | PreparedPixAiGeneration) => Promise<void>
-  onSubmitted?: (task: ComfyTaskHandle | PixAiTaskHandle) => Promise<void>
+  onSubmitting?: (prepared?: PreparedComfyGeneration) => Promise<void>
+  onSubmitted?: (task: ComfyTaskHandle) => Promise<void>
   signal?: AbortSignal
 }): Promise<{ imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }> {
   const { recipe, prompt, config, onProgress } = params
@@ -1805,8 +1740,6 @@ export async function generateCharacterImage(params: {
   if (provider !== 'comfyui' && !apiKey) {
     throw new Error(`请先配置 ${PROVIDER_META[provider].name} 的 API Key`)
   }
-
-  if (provider === 'pixai') return generateWithPixAi(params)
 
   const rawSources = [
     recipe.portrait && (recipe.portrait.原图 || recipe.portrait.缩略图),
@@ -1832,16 +1765,13 @@ export async function generateCharacterImage(params: {
     return generateWithComfyUi({ recipe, prompt, config, baseUrl, apiKey, onProgress, onSubmitting: params.onSubmitting, onSubmitted: params.onSubmitted, signal: params.signal })
   }
 
-  // Pollinations：仅支持服务端可访问的 URL 参考图。
   // ModelScope：服务器拉不到 workers.dev 等境外地址（返回 400 invalid or inaccessible image URL），
   // 实测接受 Base64 data URL，因此统一转成 JPEG data URL 发送，本地上传图与三合一合成图也可用。
-  if (provider === 'pollinations' || provider === 'modelscope') {
-    const urlRefs = provider === 'modelscope'
-      ? [
-          ...(await Promise.all(rawSources.map((src) => srcToJpegDataUrl(src).catch(() => toPublicHttpsUrl(src))))),
-          ...(config.sendStitchedSheet ? [await stitchRecipeCanvas(recipe)] : []),
-        ]
-      : rawSources.map(toPublicHttpsUrl)
+  if (provider === 'modelscope') {
+    const urlRefs = [
+      ...(await Promise.all(rawSources.map((src) => srcToJpegDataUrl(src).catch(() => toPublicHttpsUrl(src))))),
+      ...(config.sendStitchedSheet ? [await stitchRecipeCanvas(recipe)] : []),
+    ]
     const unavailable = async (): Promise<{ imageUrl: string; modelUsed: string }> => {
       throw new Error(`${PROVIDER_META[provider].name} 不支持该协议路径`)
     }
@@ -1861,12 +1791,11 @@ export async function generateCharacterImage(params: {
   // 判断当前请求是否需要转换为本地 Base64：
   // 1) 用户显式选择了 base64 模式
   // 2) 或者勾选了「附带三合一 Canvas 合成图」（本地动态绘制无公网 URL）
-  // 3) 或者使用 Gemini Native 原生接口 / OpenAI multipart/form-data 模式
+  // 3) 或者使用 OpenAI multipart/form-data 模式
   const needBase64 =
     config.imagePassMode === 'base64' ||
     config.sendStitchedSheet ||
-    (provider === 'gemini' && config.geminiParams.endpointMode === 'native') ||
-    (provider === 'gpt' && config.gptParams.endpointMode === 'images_edits')
+    config.gptParams.endpointMode === 'images_edits'
 
   const imageRefs: string[] = needBase64
     ? await Promise.all(rawSources.map(srcToPngDataUrl))
@@ -1880,9 +1809,9 @@ export async function generateCharacterImage(params: {
   let json: any
 
   // =========================================================================
-  // 协议 1: OpenAI GPT Image (gpt-image-2.5 / gpt-image-2 / gpt-image-1.5 / 1)
+  // OpenAI 兼容接口（GPT Image 及其他兼容 /v1 协议的服务）
   // =========================================================================
-  if (provider === 'gpt') {
+  {
     const g = config.gptParams
     const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
     const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
@@ -1993,154 +1922,6 @@ export async function generateCharacterImage(params: {
       )
       json = await res.json()
     }
-  }
-  // =========================================================================
-  // 协议 2: Google Gemini 原生 / Nano Banana
-  // =========================================================================
-  else if (provider === 'gemini') {
-    const gm = config.geminiParams
-    if (gm.endpointMode === 'native') {
-      const root = baseUrl.replace(/\/v1(?:beta)?$/, '')
-      const url = `${root}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
-      const parts = [
-        ...allImageRefs.map((du) => ({
-          inlineData: { mimeType: 'image/png', data: du.split(',')[1] },
-        })),
-        { text: prompt },
-      ]
-      const isGemini3 = model.includes('gemini-3')
-      const imageConfig: Record<string, string> = {
-        aspectRatio: gm.aspectRatio,
-      }
-      if (isGemini3 && gm.imageSize) {
-        imageConfig.imageSize = gm.imageSize
-      }
-
-      res = await smartFetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts }],
-            generationConfig: {
-              responseModalities: ['TEXT', 'IMAGE'],
-              imageConfig,
-            },
-          }),
-        },
-        config.useProxy
-      )
-      json = await res.json()
-    } else {
-      const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
-      const content = [
-        { type: 'text', text: `${prompt}\n(Output aspect ratio: ${gm.aspectRatio}, resolution: ${gm.imageSize})` },
-        ...allImageRefs.map((ref) => ({ type: 'image_url', image_url: { url: ref } })),
-      ]
-      res = await smartFetch(
-        `${v1}/chat/completions`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: 'user', content }],
-            modalities: ['text', 'image'],
-          }),
-        },
-        config.useProxy
-      )
-      json = await res.json()
-    }
-  }
-  // =========================================================================
-  // 协议 3: 阿里云百炼 Qwen-Image (DashScope multimodal-generation)
-  // =========================================================================
-  else if (provider === 'qwen') {
-    const qw = config.qwenParams
-    const endpoint = baseUrl.includes('/services/aigc/')
-      ? baseUrl
-      : `${baseUrl.replace(/\/api\/v1$/, '')}/api/v1/services/aigc/multimodal-generation/generation`
-
-    // Qwen-Image 原生支持直接传入公网 HTTPS URL 或 Base64 Data URL: {"image": "https://..."}
-    const content = [
-      ...imageRefs.map((ref) => ({ image: ref })),
-      { text: prompt },
-    ]
-
-    res = await smartFetch(
-      endpoint,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          input: {
-            messages: [
-              {
-                role: 'user',
-                content,
-              },
-            ],
-          },
-          parameters: {
-            size: qw.size,
-            n: qw.n || 1,
-            prompt_extend: qw.promptExtend,
-            watermark: qw.watermark,
-            ...(qw.negativePrompt.trim() ? { negative_prompt: qw.negativePrompt.trim() } : {}),
-          },
-        }),
-      },
-      config.useProxy
-    )
-    json = await res.json()
-  }
-  // =========================================================================
-  // 协议 4: 字节火山方舟 Doubao Seedream (/api/v3/images/generations)
-  // =========================================================================
-  else {
-    const db = config.doubaoParams
-    let endpoint = baseUrl
-    if (!endpoint.endsWith('/images/generations')) {
-      if (endpoint.endsWith('/api/v3') || endpoint.endsWith('/v1')) {
-        endpoint = `${endpoint}/images/generations`
-      } else {
-        endpoint = `${endpoint}/api/v3/images/generations`
-      }
-    }
-
-    res = await smartFetch(
-      endpoint,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          prompt,
-          image: allImageRefs, // Seedream 4.0 / 4.5 / 5.0 原生支持传入多张参考图 URL 数组或 Base64 数组
-          size: db.size,
-          sequential_image_generation: db.sequentialImageGeneration,
-          watermark: db.watermark,
-          response_format: db.responseFormat,
-        }),
-      },
-      config.useProxy
-    )
-    json = await res.json()
   }
 
   if (!res.ok) {

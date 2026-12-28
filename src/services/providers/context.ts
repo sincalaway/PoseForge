@@ -16,7 +16,7 @@ export interface ProviderGenerationContext {
   imageRefs: string[]
   allImageRefs: string[]
   onProgress?: (progress: { stage: 'check' | 'upload' | 'queue' | 'running' | 'download'; message: string; percent?: number }) => void
-  /** Compatibility bridge for the pre-adapter Gemini/GPT/Qwen/Doubao protocol code. */
+  /** Compatibility bridge for the pre-adapter OpenAI-compatible protocol code. */
   runLegacyProtocol: () => Promise<ProviderGenerationResult>
   /** ComfyUI's stateful workflow runner stays in aiGenerator but follows the same contract. */
   runComfyUi: () => Promise<ProviderGenerationResult>

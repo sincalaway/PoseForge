@@ -120,7 +120,8 @@ export interface RecipeState {
   extraImages?: ExtraReferenceImage[]
 }
 
-export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'pollinations' | 'modelscope' | 'comfyui' | 'pixai'
+/** gpt：OpenAI 兼容接口（可改 Base URL 与模型）；modelscope：魔搭；comfyui：本机 ComfyUI */
+export type ImageProviderId = 'gpt' | 'modelscope' | 'comfyui'
 
 export interface ProviderEndpointConfig {
   baseUrl: string
@@ -164,35 +165,6 @@ export interface GptParams {
   moderation: 'auto' | 'low'
 }
 
-export interface GeminiParams {
-  endpointMode: 'native' | 'openai_chat'
-  aspectRatio: '3:4' | '1:1' | '4:3' | '9:16' | '16:9'
-  imageSize: '1K' | '2K' | '4K'
-}
-
-export interface QwenParams {
-  size: '1024*1536' | '1328*1328' | '928*1664' | '1664*928'
-  promptExtend: boolean
-  watermark: boolean
-  negativePrompt: string
-  n: number
-}
-
-export interface DoubaoParams {
-  size: '2K' | '4K' | '1K' | '1728x2304' | '2048x2048' | '1440x2560' | '2560x1440'
-  sequentialImageGeneration: 'disabled' | 'auto'
-  watermark: boolean
-  responseFormat: 'b64_json' | 'url'
-}
-
-export interface PixAiParams {
-  aspectRatio: '1:1' | '2:3' | '3:2' | '3:4' | '4:3' | '3:5' | '5:3' | '9:16' | '16:9' | '1:3' | '3:1'
-  size: '1k' | '1.5k'
-  mode: 'default' | 'pro' | 'ultra'
-  negativePrompt: string
-  seed?: number
-}
-
 export interface ApiConfig {
   activeProvider: ImageProviderId
   imagePassMode: ImagePassMode
@@ -201,10 +173,6 @@ export interface ApiConfig {
   sendStitchedSheet: boolean
   providers: Record<ImageProviderId, ProviderEndpointConfig>
   gptParams: GptParams
-  geminiParams: GeminiParams
-  qwenParams: QwenParams
-  doubaoParams: DoubaoParams
-  pixaiParams: PixAiParams
   comfyuiParams: ComfyUiParams
 }
 
@@ -225,6 +193,5 @@ export interface GenerationSnapshot {
   prompt: string
   settings: Omit<ApiConfig, 'providers'>
   models: Record<ImageProviderId, Pick<ProviderEndpointConfig, 'model' | 'customModel'>>
-  submittedPixAiPayload?: Record<string, unknown>
   submittedWorkflowJson?: string
 }

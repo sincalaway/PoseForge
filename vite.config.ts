@@ -36,7 +36,7 @@ function localAssetsAndProxyPlugin(): Plugin {
       }
       // Share production validation, body limits, redirects and response headers.
       // All request headers are handed to functions/api/proxy.ts, which forwards the allowlisted ones
-      // (incl. x-dashscope-async, x-modelscope-async-mode, x-modelscope-task-type for ModelScope async tasks).
+      // (incl. x-modelscope-async-mode, x-modelscope-task-type for ModelScope async tasks).
       const body = method === 'GET' || method === 'HEAD' ? undefined : Readable.toWeb(req) as ReadableStream<Uint8Array>
       const request = new Request('http://localhost/api/proxy', {
         method, headers, body, ...(body ? { duplex: 'half' } : {}),

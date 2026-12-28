@@ -8,19 +8,17 @@ PoseForge 基于 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gal
 
 新增 `qwen21_multiref` ComfyUI API 工作流预设，使用三个人像/服装/姿势 LoadImage 节点与 `TextEncodeQwenImage21`，默认绑定提示词节点 8，并将提示词中的“图N”转换为 `<imageN>` 引用。
 
-这是 **本地 ComfyUI 预设**，需要用户安装工作流对应的 Qwen Image 2.1 模型与节点；与百炼 Qwen provider、Pollinations 中的 Qwen 模型选项是不同入口。仓库包含预设不代表本机依赖已安装。
+这是 **本地 ComfyUI 预设**，需要用户安装工作流对应的 Qwen Image 2.1 模型与节点；与魔搭上的 Qwen 模型是不同入口。仓库包含预设不代表本机依赖已安装。
 
 涉及：`src/workflows/qwen_image_2_1_multiref.api.json`、`src/services/aiGenerator.ts`。
 
-### Pollinations 和 ModelScope
+### 生图接口精简为三种
 
-新增两家 provider 的类型、默认配置、模型选项、设置页/合成台入口与旧配置补全，使 provider 选择包含 Gemini、GPT Image、Qwen、Doubao、Pollinations、ModelScope、ComfyUI 七项。
+provider 只保留 OpenAI 兼容接口（`gpt`，可改 Base URL 与自定义模型）、ModelScope 和本机 ComfyUI；Gemini、百炼 Qwen、火山 Doubao、Pollinations、PixAI 的类型、配置、界面入口、代理白名单与代码均已删除。保存的旧配置若选中已删除的接口，读取时切回 ModelScope。
 
-- **Pollinations：** 通过 `POST /v1/images/generations` 发送 OpenAI 兼容图片请求，以 `image` 字段提交参考图；要求配置 API Key，并从统一图片响应中解析 URL 或 Base64 输出。
-- **ModelScope：** 通过相同的 generations 路径提交异步任务，再查询 `GET /v1/tasks/{task_id}`；每 5 秒轮询一次，最多等待 5 分钟，并向界面报告排队/生成状态与错误。
-- **共同限制：** 两个 adapter 都会拒绝参考图中的 `data:` URL。本地上传/Base64 图片及三合一拼图暂不支持，需使用服务端可访问的图片 URL；模型列表、权限、配额及实际服务可用性由提供方决定。
+- **ModelScope：** 通过 `POST /v1/images/generations` 提交异步任务，再查询 `GET /v1/tasks/{task_id}`；每 5 秒轮询一次，最多等待 5 分钟。参考图统一转成 JPEG Base64 发送，本地上传图与三合一拼图都可用。
 
-涉及：`src/types/gallery.ts`、`src/store/studioStore.tsx`、`src/routes/settings.tsx`、`src/routes/studio.tsx`、`src/services/aiGenerator.ts`、`src/services/providers/adapters/pollinations.ts`、`src/services/providers/adapters/modelscope.ts`。
+涉及：`src/types/gallery.ts`、`src/store/studioConfig.ts`、`src/store/studioStore.tsx`、`src/routes/settings.tsx`、`src/routes/studio.tsx`、`src/services/aiGenerator.ts`、`src/services/providers/`、`functions/api/proxy.ts`。
 
 ### provider 可扩展架构
 

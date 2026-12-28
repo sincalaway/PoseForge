@@ -15,12 +15,12 @@
 以已同步的上游提交 [`4889391`](https://github.com/anhao/ai-pose-gallery-zh/commit/488939139c69acfe078372b39d4bd0c457dc060e) 为基线，本仓库额外保留以下改动。完整行为、限制及文件索引见 [PoseForge 差异说明](docs/poseforge-differences.md)。
 
 - **Qwen Image 2.1 多参考工作流：** 新增 `qwen21_multiref` ComfyUI API 预设，绑定人像、服装、姿势三个参考图槽位与提示词节点，并支持 Qwen 2.1 的 `<imageN>` 引用格式。这是本地 ComfyUI 工作流，须另行安装对应模型和节点，不等同于云端 Qwen 接口。
-- **Pollinations 与 ModelScope：** 在原有 Gemini、OpenAI GPT Image、百炼 Qwen、火山 Doubao、本地 ComfyUI 之外，新增两家 provider 的配置、模型选项、旧配置补全与请求实现。ModelScope 使用异步任务及状态轮询；两家新增服务的参考图均须为服务端可访问的 URL，暂不接受本地上传/Base64 或三合一拼图。
-- **可扩展的 provider 适配层：** 把统一生成入口与厂商协议拆分为 facade、adapter 注册表、请求上下文和公共 HTTP 工具；原有四家云端协议通过兼容 adapter 保留，方便后续接入服务。
+- **只保留三种生图接口：** OpenAI 兼容接口（OpenAI 官方或任何兼容 `/v1/images`、`/v1/chat/completions` 的服务，可改 Base URL 和自定义模型）、ModelScope（魔搭，异步任务，参考图转 Base64 发送）和本机 ComfyUI。原有的 Gemini、百炼 Qwen、火山 Doubao、Pollinations、PixAI 已移除，旧配置里选了这些接口的会自动切回魔搭。
+- **可扩展的 provider 适配层：** 把统一生成入口与厂商协议拆分为 facade、adapter 注册表、请求上下文和公共 HTTP 工具；OpenAI 兼容协议通过兼容 adapter 保留，方便后续接入服务。
 - **ComfyUI 界面重构：** 从合成台提取独立的 `ComfyWorkflowBindings` 组件，集中维护人像/服装/姿势图片节点、提示词节点和工作流校验反馈；这是维护性重构，不另算新增生图能力。
 - **PoseForge 品牌与虹彩玻璃主题：** 更新侧栏品牌和仓库链接，调整浅色/深色配色、渐变背景、玻璃顶栏、统计卡、图库入口及人像卡片；补充键盘焦点和减少动态效果支持。
 - **生产静态资源补全：** `pnpm build` 在 Vite 构建后自动复制图库数据、原图、缩略图和站点元文件至 `dist/`，并校验必需文件与 Cloudflare 的 25 MiB 单文件限制，避免只有前端页面、没有图库素材的发布结果。
-- **生产与开发代理扩展：** 加入 Pollinations、ModelScope 的精确 HTTPS 默认白名单，支持 GET 状态查询和 POST 提交，转发所需 ModelScope 请求头；保留请求体大小限制和可配置目标规则。
+- **生产与开发代理扩展：** 默认白名单只保留 OpenAI 与 ModelScope 的精确 HTTPS 域名，支持 GET 状态查询和 POST 提交，转发所需 ModelScope 请求头；保留请求体大小限制和可配置目标规则。
 - **不再同步上游：** 自动同步上游的工作流和脚本已全部移除，本仓库独立维护。
 - **项目文档与部署口径：** 补充适配器开发指南、ComfyUI Desktop CORS 说明；区分代码许可和素材授权，明确本站使用独立 Worker，不替换旧站。
 
@@ -58,7 +58,7 @@
 - **人像库：** 按分区、发长、发型、精选题集和热门榜单筛选。
 - **原创角色卡库：** 1,000 张 3:2 角色设定卡（左侧正/侧/背三视图，右侧服装拆解与色卡），单独一个栏目；按 13 个分类、画风和性别筛选，可一键加入合成台作为角色参考。
 - **AI 合成台：** 将人像、服装、姿势和自定义附加参考图组合成配方；支持参考拼图、结构化提示词、图片生成记录及本地历史，姿势槽位支持素体白模/深度图切换。
-- **图像生成接口：** Gemini、OpenAI GPT Image、百炼 Qwen、火山 Doubao、Pollinations、ModelScope，以及本地 ComfyUI。服务可用性、模型权限和额度以各提供方为准；代码内提供选项不代表已对外部服务逐一实测。
+- **图像生成接口：** OpenAI 兼容接口、ModelScope（魔搭）和本机 ComfyUI。服务可用性、模型权限和额度以各提供方为准；代码内提供选项不代表已对外部服务逐一实测。
 - **扩展接口：** 新增 provider 的类型、配置、适配器和代理注册步骤见 [图片生成 provider 适配器开发指南](docs/image-provider-adapters.md)。
 - **ComfyUI 插件：** 在画布中通过姿势、服装、人像和三合一配方节点浏览图库、输出参考图与提示词；姿势和配方节点支持深度图，可用于 ControlNet Depth 工作流。
 

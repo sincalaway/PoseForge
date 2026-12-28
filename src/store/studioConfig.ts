@@ -1,48 +1,26 @@
 import type { ApiConfig, ImageProviderId } from '@/types/gallery'
 import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES, LEGACY_COMFY_PRESET_IDS } from '@/services/aiGenerator'
-import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
 
 const COMFY_CONFIG_VERSION = 6
 
-export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
-  provider === 'qwen' || provider === 'doubao' || provider === 'pollinations' || provider === 'modelscope' || provider === 'pixai'
+export const IMAGE_PROVIDER_IDS: readonly ImageProviderId[] = ['gpt', 'modelscope', 'comfyui']
+
+export const isImageProviderId = (value: unknown): value is ImageProviderId =>
+  typeof value === 'string' && (IMAGE_PROVIDER_IDS as readonly string[]).includes(value)
+
+export const shouldEnableProxyByDefault = (provider?: ImageProviderId) => provider === 'modelscope'
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
-  activeProvider: 'gemini',
+  activeProvider: 'modelscope',
   imagePassMode: 'url',
   useProxy: false,
   stylePreset: 'realistic',
   sendStitchedSheet: false,
   providers: {
-    pixai: { baseUrl: PROVIDER_META.pixai.defaultBaseUrl, apiKey: '', model: PIXAI_MODEL, customModel: '' },
-    gemini: {
-      baseUrl: PROVIDER_META.gemini.defaultBaseUrl,
-      apiKey: '',
-      model: PROVIDER_META.gemini.models[0].value,
-      customModel: '',
-    },
     gpt: {
       baseUrl: PROVIDER_META.gpt.defaultBaseUrl,
       apiKey: '',
       model: PROVIDER_META.gpt.models[0].value,
-      customModel: '',
-    },
-    qwen: {
-      baseUrl: PROVIDER_META.qwen.defaultBaseUrl,
-      apiKey: '',
-      model: PROVIDER_META.qwen.models[0].value,
-      customModel: '',
-    },
-    doubao: {
-      baseUrl: PROVIDER_META.doubao.defaultBaseUrl,
-      apiKey: '',
-      model: PROVIDER_META.doubao.models[0].value,
-      customModel: '',
-    },
-    pollinations: {
-      baseUrl: PROVIDER_META.pollinations.defaultBaseUrl,
-      apiKey: '',
-      model: PROVIDER_META.pollinations.models[0].value,
       customModel: '',
     },
     modelscope: {
@@ -58,7 +36,6 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
       customModel: '',
     },
   },
-  pixaiParams: { ...DEFAULT_PIXAI_PARAMS },
   gptParams: {
     endpointMode: 'images_edits_json',
     size: '1024x1536',
@@ -67,24 +44,6 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
     background: 'auto',
     outputFormat: 'png',
     moderation: 'auto',
-  },
-  geminiParams: {
-    endpointMode: 'native',
-    aspectRatio: '3:4',
-    imageSize: '2K',
-  },
-  qwenParams: {
-    size: '1024*1536',
-    promptExtend: true,
-    watermark: false,
-    negativePrompt: '',
-    n: 1,
-  },
-  doubaoParams: {
-    size: '2K',
-    sequentialImageGeneration: 'disabled',
-    watermark: false,
-    responseFormat: 'b64_json',
   },
   comfyuiParams: {
     workflowPreset: DEFAULT_COMFY_PRESET,
@@ -136,32 +95,27 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
     { ...DEFAULT_API_CONFIG.providers.comfyui, ...obj.providers?.comfyui },
     { ...DEFAULT_API_CONFIG.comfyuiParams, configVersion: 1, ...obj.comfyuiParams }
   )
-  const activeProvider = obj.activeProvider ?? DEFAULT_API_CONFIG.activeProvider
-  // v3 起服务端 CORS 代理默认关闭，仅在切换到 Qwen / Doubao / Pollinations / ModelScope / PixAI 时自动关联开启
+  // 已移除的接口（Gemini、通义、豆包、Pollinations、PixAI）一律切回默认的魔搭
+  const storedProvider: unknown = obj.activeProvider
+  const providerRemoved = storedProvider !== undefined && !isImageProviderId(storedProvider)
+  const activeProvider = isImageProviderId(storedProvider) ? storedProvider : DEFAULT_API_CONFIG.activeProvider
+  // v3 起服务端 CORS 代理默认关闭，仅在切换到 ModelScope 时自动关联开启
   const useProxy =
-    storedVer < 3
+    storedVer < 3 || providerRemoved
       ? shouldEnableProxyByDefault(activeProvider)
       : (obj.useProxy ?? shouldEnableProxyByDefault(activeProvider))
+  const { geminiParams: _g, qwenParams: _q, doubaoParams: _d, pixaiParams: _p, ...rest } = obj as Partial<ApiConfig> & Record<'geminiParams' | 'qwenParams' | 'doubaoParams' | 'pixaiParams', unknown>
   return {
     ...DEFAULT_API_CONFIG,
-    ...obj,
+    ...rest,
     activeProvider,
     useProxy,
     providers: {
-      gemini: { ...DEFAULT_API_CONFIG.providers.gemini, ...obj.providers?.gemini },
       gpt: { ...DEFAULT_API_CONFIG.providers.gpt, ...obj.providers?.gpt },
-      qwen: { ...DEFAULT_API_CONFIG.providers.qwen, ...obj.providers?.qwen },
-      doubao: { ...DEFAULT_API_CONFIG.providers.doubao, ...obj.providers?.doubao },
-      pollinations: { ...DEFAULT_API_CONFIG.providers.pollinations, ...obj.providers?.pollinations },
       modelscope: { ...DEFAULT_API_CONFIG.providers.modelscope, ...obj.providers?.modelscope },
-      pixai: { ...DEFAULT_API_CONFIG.providers.pixai, ...obj.providers?.pixai, model: PIXAI_MODELS.some((entry) => entry.value === obj.providers?.pixai?.model) ? obj.providers!.pixai.model : PIXAI_MODEL, customModel: '' },
       comfyui: comfy.provider,
     },
     gptParams: { ...DEFAULT_API_CONFIG.gptParams, ...obj.gptParams },
-    geminiParams: { ...DEFAULT_API_CONFIG.geminiParams, ...obj.geminiParams },
-    qwenParams: { ...DEFAULT_API_CONFIG.qwenParams, ...obj.qwenParams },
-    doubaoParams: { ...DEFAULT_API_CONFIG.doubaoParams, ...obj.doubaoParams },
-    pixaiParams: { ...DEFAULT_PIXAI_PARAMS, ...obj.pixaiParams, mode: obj.providers?.pixai?.model !== '2050048243034896798' && ['default', 'pro', 'ultra'].includes(obj.pixaiParams?.mode || '') ? obj.pixaiParams!.mode : 'default' },
     comfyuiParams: comfy.params,
   }
 }

@@ -635,6 +635,8 @@ const dict: Record<string, string> = {
   "随机乱序": "Shuffle",
   "（3:2 高清）": " (3:2 HD)",
   "原创角色卡库": "Character card library",
+  "支持 OpenAI 官方及兼容 /v1/images 或 /v1/chat/completions 协议的第三方服务：改 Base URL 填对方地址，模型选「自定义模型 ID」填对方的模型名。": "Works with OpenAI and any third-party service compatible with /v1/images or /v1/chat/completions: set Base URL to that service and pick \"Custom model ID\" to enter its model name.",
+  "默认关闭（浏览器直连）；切换到 ModelScope 时会自动开启。仅支持白名单域名（可通过服务端环境变量 PROXY_ALLOWED_ORIGINS 扩展）": "Off by default (direct browser requests); turns on automatically when you switch to ModelScope. Only allowlisted domains are supported (extend with the PROXY_ALLOWED_ORIGINS server variable)",
 }
 
 export default dict
