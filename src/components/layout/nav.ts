@@ -1,6 +1,7 @@
 import type { LinkProps } from '@tanstack/react-router'
 import {
   BookOpenIcon,
+  GlobeIcon,
   IdCardIcon,
   WandSparklesIcon,
   KeyRoundIcon,
@@ -31,6 +32,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: '图库总览', to: '/', icon: LayoutDashboardIcon },
       { title: 'PoseForge · 灵姿图鉴', to: '/studio', icon: SparklesIcon, badge: 'PRO' },
+      { title: '360 全景台', to: '/panorama', icon: GlobeIcon },
     ],
   },
   {

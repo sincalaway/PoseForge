@@ -2159,3 +2159,91 @@ async function generateSheetWithComfyUi(params: {
     signal: params.signal,
   })
 }
+
+// =========================================================================
+// 360 全景台：Qwen Image 2.1 + pano360 编辑 LoRA（本机 ComfyUI）
+// 1~3 张同一位置转动镜头拍的照片 + 一句场景描述 → 2:1 等距柱状全景图
+// =========================================================================
+
+export const PANO360_DEFAULT_LORA = 'pano360_qwen21_edit_v1.safetensors'
+export const PANO360_PROMPT_PREFIX = 'Transform this set of images into an equirectangular 360 panorama. Scene: '
+
+export async function generatePanoramaImage(params: {
+  views: string[]
+  scene: string
+  size: '1536x768' | '2048x1024'
+  loraName: string
+  config: ApiConfig
+  onProgress?: (p: GenerationProgress) => void
+  signal?: AbortSignal
+}): Promise<GenerationResult> {
+  const { views, scene, size, config } = params
+  if (!views.length) throw new Error('请至少上传 1 张照片（第 1 张会放在全景正中）')
+  if (views.length > 3) throw new Error('全景最多使用 3 张照片')
+  if (!scene.trim()) throw new Error('请填写一句场景描述')
+  const pCfg = config.providers.comfyui
+  const baseUrl = (pCfg.baseUrl.trim() || PROVIDER_META.comfyui.defaultBaseUrl).replace(/\/+$/, '')
+  const apiKey = pCfg.apiKey.trim()
+  const report = params.onProgress ?? (() => {})
+
+  report({ stage: 'check', message: '正在检查 ComfyUI 服务…' })
+  await testComfyConnection(baseUrl, apiKey)
+
+  // 沿用当前 Qwen Image 2.1 工作流里的模型文件（例如 int8 版本），找不到时用内置多图模板
+  let base: ComfyWorkflow
+  try {
+    base = JSON.parse(config.comfyuiParams.workflowJson)
+  } catch {
+    base = {}
+  }
+  if (!Object.values<any>(base).some((node) => node?.class_type === 'TextEncodeQwenImage21')) {
+    base = JSON.parse(JSON.stringify(qwen21MultiReferenceWorkflow))
+  }
+  const pick = (type: string) => Object.values<any>(base).find((node) => node?.class_type === type)?.inputs
+  const unet = pick('UNETLoader')
+  const clip = pick('CLIPLoader')
+  const vae = pick('VAELoader')
+  const sampler = pick('KSampler')
+  if (!unet || !clip || !vae) throw new Error('[ComfyUI] 当前工作流里找不到 Qwen Image 2.1 的模型加载节点')
+  const cache = pick('QwenImage21Cache')
+  const [width, height] = size.split('x').map(Number)
+
+  const workflow: ComfyWorkflow = {
+    unet: { class_type: 'UNETLoader', inputs: { unet_name: unet.unet_name, weight_dtype: unet.weight_dtype ?? 'default' } },
+    lora: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['unet', 0], lora_name: params.loraName.trim() || PANO360_DEFAULT_LORA, strength_model: 1 }, _meta: { title: '360 全景 LoRA' } },
+    clip: { class_type: 'CLIPLoader', inputs: { clip_name: clip.clip_name, type: clip.type ?? 'qwen_image', device: clip.device ?? 'default' } },
+    vae: { class_type: 'VAELoader', inputs: { vae_name: vae.vae_name } },
+    encode: {
+      class_type: 'TextEncodeQwenImage21',
+      inputs: { clip: ['clip', 0], vae: ['vae', 0], prompt: PANO360_PROMPT_PREFIX + scene.trim(), negative_prompt: '', resolution: 1088 },
+    },
+    latent: { class_type: 'EmptyLatentImage', inputs: { width, height, batch_size: 1 } },
+    sample: {
+      class_type: 'KSampler',
+      inputs: {
+        model: cache ? ['cache', 0] : ['lora', 0],
+        positive: ['encode', 0], negative: ['encode', 1], latent_image: ['latent', 0],
+        seed: typeof sampler?.seed === 'number' ? sampler.seed : 7,
+        steps: 25, cfg: 1, sampler_name: 'euler', scheduler: 'simple', denoise: 1,
+      },
+    },
+    decode: { class_type: 'VAEDecode', inputs: { samples: ['sample', 0], vae: ['vae', 0] } },
+    save: { class_type: 'SaveImage', inputs: { images: ['decode', 0], filename_prefix: 'PoseForge_pano360' } },
+  }
+  if (cache) workflow.cache = { class_type: 'QwenImage21Cache', inputs: { ...cache, model: ['lora', 0] } }
+
+  for (let i = 0; i < views.length; i++) {
+    report({ stage: 'upload', message: `正在上传照片 ${i + 1}/${views.length}…` })
+    const id = `view_${i + 1}`
+    workflow[id] = { class_type: 'LoadImage', inputs: { image: await uploadImageToComfy(baseUrl, views[i], 'pano_view', apiKey) } }
+    workflow.encode.inputs[`images.image_${i + 1}`] = [id, 0]
+  }
+  if (config.comfyuiParams.randomizeSeed) workflow.sample.inputs.seed = Math.floor(Math.random() * 90000000000000) + 1000000
+
+  return submitAndTrackComfy(workflow, {
+    baseUrl, apiKey,
+    timeoutSec: Math.max(60, config.comfyuiParams.timeoutSec || 600),
+    onProgress: report,
+    signal: params.signal,
+  })
+}

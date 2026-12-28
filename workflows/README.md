@@ -9,6 +9,7 @@
 | `qwen_image_2_1_int8_3img.api.json` | `qwen21_int8_3img` | Qwen Image 2.1 三图合成（人像+服装+姿势）· 本机 int8 · Turbo 4步 | #1 | #2 | #3 | #9 | 同上 + VNCCS PoseStudioV3 LoRA（#5）+ viggle Turbo 4step r64 LoRA（#13），4 步 / cfg 1 |
 | `qwen_image_2_1_int8_2img.api.json` | `qwen21_int8_2img` | Qwen Image 2.1 双图姿态迁移（人像+姿势）· 本机 int8 · Turbo 4步 | #1 | — | #2 | #9 | 同上 |
 | `qwen_image_2_1_depth_controlnet.api.json` | `qwen21_depth` | Qwen Image 2.1 深度图控制姿势（人像+服装+T8 深度图）· Fun ControlNet | #1 | #2 | #3（深度图） | #8 | 与默认多图编辑相同的三个模型 + Fun ControlNet Union int8（#18），强度 0.8，25 步 |
+| `qwen_image_2_1_pano360.api.json` | —（「360 全景台」页面专用） | Qwen Image 2.1 360 全景 | — | — | — | #8 | 与默认多图编辑相同的三个模型 + [pano360 LoRA](https://huggingface.co/Gogodr/qwen-image-2.1-edit-pano360-lora)（#15，`pano360_qwen21_edit_v1.safetensors`，强度 1.0）；照片 #1 接 `images.image_1`（可再加 image_2、image_3），`resolution` 1088，空潜空间 1536×768，25 步 / cfg 1 / euler simple。尚未实测 |
 
 模型文件（均直接放在对应目录根下，无子文件夹）：
 
@@ -19,6 +20,7 @@
 | VAE | `qwen_image_2.1_vae_bf16.safetensors` | `models/vae` |
 | 姿态 LoRA（仅 int8 三图/双图） | `VNCCS_QI2_PoseStudioV3.safetensors` | `models/loras/`（根目录） |
 | 深度 ControlNet（仅 `qwen21_depth`） | `qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors`（3.78 GB，[Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/model_patches/qwen_image_2.1_fun_controlnet_union_int8_convrot.safetensors)，也可从 ModelScope 同名仓库下载） | `models/model_patches` |
+| 360 全景 LoRA（仅全景） | `pano360_qwen21_edit_v1.safetensors`（[Gogodr/qwen-image-2.1-edit-pano360-lora](https://huggingface.co/Gogodr/qwen-image-2.1-edit-pano360-lora)，页面未声明许可证） | `models/loras/`（根目录） |
 | 加速 LoRA（仅 int8 三图/双图） | `Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors` | `models/loras/Qwen/` |
 
 int8 三图 / 双图预设的模型链：`UNETLoader(#4) → LoraLoaderModelOnly PoseStudioV3(#5, 1.0) → LoraLoaderModelOnly Turbo 4step r64(#13, 1.0) → QwenImage21Cache(#6) → KSampler(#10, 4 步, cfg 1.0, euler / simple)`。
