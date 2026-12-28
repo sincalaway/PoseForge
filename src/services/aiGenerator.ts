@@ -1680,6 +1680,24 @@ async function generateWithComfyUi(params: {
     }
   }
 
+  return submitAndTrackComfy(workflow, { baseUrl, apiKey, timeoutSec, onProgress: report, onSubmitting: params.onSubmitting, onSubmitted: params.onSubmitted, signal: params.signal })
+}
+
+/** 提交 ComfyUI 工作流并跟踪到出图（/prompt 不是幂等的，提交结果不明时不会自动重试）。 */
+async function submitAndTrackComfy(
+  workflow: ComfyWorkflow,
+  params: {
+    baseUrl: string
+    apiKey: string
+    timeoutSec: number
+    onProgress: (p: GenerationProgress) => void
+    onSubmitting?: (prepared?: PreparedComfyGeneration) => Promise<void>
+    onSubmitted?: (task: ComfyTaskHandle) => Promise<void>
+    signal?: AbortSignal
+  },
+): Promise<GenerationResult> {
+  const { baseUrl, apiKey, timeoutSec } = params
+  const report = params.onProgress
   // /prompt is not idempotent: never retry an ambiguous submission.
   checkTrackingSignal(params.signal)
   await params.onSubmitting?.({ workflow: JSON.parse(JSON.stringify(workflow)) })
@@ -1943,4 +1961,201 @@ export async function generateCharacterImage(params: {
   }
 
   return { imageUrl, modelUsed: model, providerUsed: provider }
+}
+
+
+// =========================================================================
+// 角色卡创作台：生成 3:2 / 16:9 / 4:3 角色设定卡
+// 与合成台共用 API 配置；支持 OpenAI 兼容接口、魔搭和本机 ComfyUI，0~4 张参考图。
+// =========================================================================
+
+export interface GenerateCharacterSheetParams {
+  provider: ImageProviderId
+  prompt: string
+  referenceUrls: string[]
+  /** 输出尺寸，如 1536x1024 */
+  size: '1536x1024' | '1536x864' | '1536x1152'
+  config: ApiConfig
+  onProgress?: (p: GenerationProgress) => void
+  signal?: AbortSignal
+}
+
+export async function generateCharacterSheetImage(params: GenerateCharacterSheetParams): Promise<GenerationResult> {
+  const { provider, prompt, referenceUrls, size, config } = params
+  const pCfg = config.providers[provider]
+  const apiKey = pCfg.apiKey.trim()
+  const baseUrl = (pCfg.baseUrl.trim() || PROVIDER_META[provider].defaultBaseUrl).replace(/\/+$/, '')
+  const report = params.onProgress ?? (() => {})
+
+  if (provider === 'comfyui') return generateSheetWithComfyUi({ prompt, referenceUrls, size, config, baseUrl, apiKey, report, signal: params.signal })
+
+  if (!apiKey) throw new Error(`请先在 API 接口配置中填写 ${PROVIDER_META[provider].name} 的 API Key`)
+  let model = pCfg.model === 'custom' ? pCfg.customModel.trim() : pCfg.model
+  if (!model) throw new Error('请先在 API 接口配置中选择或填写有效的模型名称')
+  const hasRefs = referenceUrls.length > 0
+
+  if (provider === 'modelscope') {
+    // 没有参考图时，图像编辑模型无法出图，改用同系列的文生图模型
+    if (!hasRefs && /edit/i.test(model)) model = 'Qwen/Qwen-Image'
+    const refs = await Promise.all(referenceUrls.map((src) => srcToJpegDataUrl(src).catch(() => toPublicHttpsUrl(src))))
+    const unavailable = async (): Promise<{ imageUrl: string; modelUsed: string }> => {
+      throw new Error('ModelScope 不支持该协议路径')
+    }
+    const result = await IMAGE_PROVIDER_ADAPTERS.modelscope.generate({
+      provider, config, prompt, model, baseUrl, apiKey, size,
+      recipe: { portrait: null, costume: null, pose: null, extraImages: [] },
+      imageRefs: refs,
+      allImageRefs: refs,
+      onProgress: report,
+      runLegacyProtocol: unavailable,
+      runComfyUi: unavailable,
+    })
+    return { ...result, providerUsed: provider }
+  }
+
+  // OpenAI 兼容接口
+  const g = config.gptParams
+  const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
+  const isLegacyGpt1 = /^gpt-image-1(?:\.5)?(?:$|-)/.test(model.toLowerCase())
+  const effectiveSize = isLegacyGpt1 ? '1536x1024' : size
+  const jsonHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }
+  const needBase64 = hasRefs && (config.imagePassMode === 'base64' || g.endpointMode === 'images_edits')
+  const refs = hasRefs
+    ? needBase64 ? await Promise.all(referenceUrls.map(srcToPngDataUrl)) : referenceUrls.map(toPublicHttpsUrl)
+    : []
+
+  report({ stage: 'queue', message: '正在请求生成角色卡…' })
+  let res: Response
+  if (!hasRefs) {
+    const payload: Record<string, unknown> = { model, prompt, size: effectiveSize, n: 1 }
+    if (g.quality !== 'auto') payload.quality = g.quality
+    if (g.background !== 'auto') payload.background = g.background
+    res = await smartFetch(`${v1}/images/generations`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }, config.useProxy)
+  } else if (g.endpointMode === 'images_edits') {
+    const fd = new FormData()
+    fd.append('model', model)
+    fd.append('prompt', prompt)
+    refs.forEach((du, i) => fd.append('image[]', dataUrlToBlob(du), `ref_${i + 1}.png`))
+    fd.append('size', effectiveSize)
+    if (g.quality !== 'auto') fd.append('quality', g.quality)
+    const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
+    if (inputFidelity) fd.append('input_fidelity', inputFidelity)
+    res = await smartFetch(`${v1}/images/edits`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: fd }, config.useProxy)
+  } else if (g.endpointMode === 'responses') {
+    const content = [...refs.map((ref) => ({ type: 'input_image', image_url: ref })), { type: 'input_text', text: prompt }]
+    res = await smartFetch(`${v1}/responses`, {
+      method: 'POST', headers: jsonHeaders,
+      body: JSON.stringify({ model, input: [{ role: 'user', content }], tools: [{ type: 'image_generation', size: effectiveSize }] }),
+    }, config.useProxy)
+  } else if (g.endpointMode === 'chat') {
+    const content = [{ type: 'text', text: prompt }, ...refs.map((ref) => ({ type: 'image_url', image_url: { url: ref } }))]
+    res = await smartFetch(`${v1}/chat/completions`, {
+      method: 'POST', headers: jsonHeaders,
+      body: JSON.stringify({ model, messages: [{ role: 'user', content }], modalities: ['text', 'image'] }),
+    }, config.useProxy)
+  } else {
+    const payload: Record<string, unknown> = { model, prompt, images: refs.map((ref) => ({ image_url: ref })), size: effectiveSize }
+    if (g.quality !== 'auto') payload.quality = g.quality
+    const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
+    if (inputFidelity) payload.input_fidelity = inputFidelity
+    res = await smartFetch(`${v1}/images/edits`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }, config.useProxy)
+  }
+  const json = await readJsonSafe(res)
+  if (!res.ok) {
+    const errMsg = json?.error?.message || json?.message || json?.code || `请求失败 (HTTP ${res.status})`
+    throw new Error(`[${PROVIDER_META[provider].shortName}] ${errMsg}`)
+  }
+  const imageUrl = extractUniversalImage(json)
+  if (!imageUrl) {
+    const fallbackText = json?.choices?.[0]?.message?.content || JSON.stringify(json).slice(0, 260)
+    throw new Error(`接口已响应但未解析到图片输出：${fallbackText}`)
+  }
+  return { imageUrl, modelUsed: model, providerUsed: provider }
+}
+
+/**
+ * ComfyUI 生成角色卡：以当前 Qwen Image 2.1 工作流（找不到时用内置 qwen21_multiref 模板）为底，
+ * 去掉人像/服装/姿势三个固定参考图节点，按创作台的参考图重新挂到 images.image_N（最多 4 张，可为 0），
+ * 并把潜空间改成角色卡尺寸。模型与采样设置沿用工作流本身。
+ */
+async function generateSheetWithComfyUi(params: {
+  prompt: string
+  referenceUrls: string[]
+  size: GenerateCharacterSheetParams['size']
+  config: ApiConfig
+  baseUrl: string
+  apiKey: string
+  report: (p: GenerationProgress) => void
+  signal?: AbortSignal
+}): Promise<GenerationResult> {
+  const { prompt, referenceUrls, size, config, baseUrl, apiKey, report } = params
+  if (referenceUrls.length > 4) throw new Error('[ComfyUI] 角色卡最多使用 4 张参考图')
+  report({ stage: 'check', message: '正在检查 ComfyUI 服务…' })
+  await testComfyConnection(baseUrl, apiKey)
+
+  const isQwen21 = (wf: ComfyWorkflow) => Object.values<any>(wf).some((node) => node?.class_type === 'TextEncodeQwenImage21')
+  let workflow: ComfyWorkflow
+  try {
+    workflow = JSON.parse(config.comfyuiParams.workflowJson)
+  } catch {
+    workflow = {}
+  }
+  if (!isQwen21(workflow)) workflow = JSON.parse(JSON.stringify(qwen21MultiReferenceWorkflow))
+  const encoderId = Object.keys(workflow).find((id) => workflow[id]?.class_type === 'TextEncodeQwenImage21')!
+  const encoder = workflow[encoderId].inputs
+
+  // 1. 去掉原有参考图连接与只服务于它们的 LoadImage 节点
+  for (const key of Object.keys(encoder)) {
+    if (!key.startsWith('images.')) continue
+    const link = encoder[key]
+    delete encoder[key]
+    if (Array.isArray(link) && workflow[link[0]]?.class_type?.startsWith('LoadImage')) delete workflow[link[0]]
+  }
+
+  // 2. 上传创作台参考图并挂到 images.image_N
+  for (let i = 0; i < referenceUrls.length; i++) {
+    report({ stage: 'upload', message: `正在上传参考图 ${i + 1}/${referenceUrls.length}…` })
+    const nodeId = `sheet_ref_${i + 1}`
+    workflow[nodeId] = {
+      class_type: 'LoadImage',
+      inputs: { image: await uploadImageToComfy(baseUrl, referenceUrls[i], 'character_sheet_ref', apiKey) },
+      _meta: { title: `角色卡参考图 ${i + 1}` },
+    }
+    encoder[`images.image_${i + 1}`] = [nodeId, 0]
+  }
+
+  // 3. 潜空间固定为角色卡尺寸
+  const [width, height] = size.split('x').map(Number)
+  const samplerId = Object.keys(workflow).find((id) => workflow[id]?.class_type === 'KSampler')
+  if (!samplerId) throw new Error('[ComfyUI] 工作流里没有 KSampler 节点')
+  workflow.sheet_latent = { class_type: 'EmptyLatentImage', inputs: { width, height, batch_size: 1 }, _meta: { title: '角色卡尺寸' } }
+  workflow[samplerId].inputs.latent_image = ['sheet_latent', 0]
+  if ('resolution' in encoder) encoder.resolution = 0
+
+  // 只保留通向输出节点的部分，去掉不再使用的旧尺寸/开关节点
+  const reachable = new Set<string>()
+  const visit = (id: string) => {
+    if (reachable.has(id) || !workflow[id]) return
+    reachable.add(id)
+    for (const value of Object.values<any>(workflow[id].inputs || {})) if (Array.isArray(value) && typeof value[0] === 'string') visit(value[0])
+  }
+  for (const [id, node] of Object.entries<any>(workflow)) if (/^(SaveImage|PreviewImage)/.test(node?.class_type || '')) visit(id)
+  for (const id of Object.keys(workflow)) if (!reachable.has(id)) delete workflow[id]
+
+  // 4. 提示词与随机种子
+  encoder.prompt = prompt.replace(/图([1-9]\d*)/g, '<image$1>')
+  if (config.comfyuiParams.randomizeSeed) {
+    const nextSeed = Math.floor(Math.random() * 90000000000000) + 1000000
+    for (const node of Object.values<any>(workflow)) {
+      if (typeof node?.inputs?.seed === 'number') node.inputs.seed = nextSeed
+      if (typeof node?.inputs?.noise_seed === 'number') node.inputs.noise_seed = nextSeed
+    }
+  }
+
+  return submitAndTrackComfy(workflow, {
+    baseUrl, apiKey,
+    timeoutSec: Math.max(60, config.comfyuiParams.timeoutSec || 600),
+    onProgress: report,
+    signal: params.signal,
+  })
 }

@@ -15,7 +15,12 @@ export const modelScopeAdapter: ImageProviderAdapter = {
         Authorization: `Bearer ${context.apiKey}`,
         'X-ModelScope-Async-Mode': 'true',
       },
-      body: JSON.stringify({ model: context.model, prompt: context.prompt, image_url: context.allImageRefs }),
+      body: JSON.stringify({
+        model: context.model,
+        prompt: context.prompt,
+        ...(context.allImageRefs.length ? { image_url: context.allImageRefs } : {}),
+        ...(context.size ? { size: context.size } : {}),
+      }),
     }, context.config.useProxy)
     const created = await responseJson(submit)
     if (!submit.ok) throw new Error(`[ModelScope] ${providerError(created, submit.status)}`)

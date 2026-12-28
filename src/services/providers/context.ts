@@ -15,6 +15,8 @@ export interface ProviderGenerationContext {
   apiKey: string
   imageRefs: string[]
   allImageRefs: string[]
+  /** 输出尺寸（如 1536x1024），仅角色卡创作台使用；不传时由服务端决定 */
+  size?: string
   onProgress?: (progress: { stage: 'check' | 'upload' | 'queue' | 'running' | 'download'; message: string; percent?: number }) => void
   /** Compatibility bridge for the pre-adapter OpenAI-compatible protocol code. */
   runLegacyProtocol: () => Promise<ProviderGenerationResult>

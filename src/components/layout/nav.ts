@@ -2,6 +2,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import {
   BookOpenIcon,
   IdCardIcon,
+  WandSparklesIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   PersonStandingIcon,
@@ -42,7 +43,10 @@ export const navGroups: NavGroup[] = [
   },
   {
     label: '原创角色卡',
-    items: [{ title: '原创角色卡库', to: '/characters', icon: IdCardIcon, countKey: 'characters' }],
+    items: [
+      { title: '原创角色卡库', to: '/characters', icon: IdCardIcon, countKey: 'characters' },
+      { title: '角色卡创作台', to: '/character-studio', icon: WandSparklesIcon },
+    ],
   },
   {
     label: '配置与说明',

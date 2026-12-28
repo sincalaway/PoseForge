@@ -87,6 +87,20 @@ function apply(lang: Lang, res: Pick<State, 'ui' | 'data'>) {
   listeners.forEach((fn) => fn())
 }
 
+let enCharacterPromptDataPromise: Promise<{ characters: Record<string, CharacterLabels>; terms: Dict }> | null = null
+
+/** 按需加载英文角色卡与词条数据（供角色卡创作台 EN 提示词使用，与界面语言无关）。 */
+export function loadEnCharacterPromptData(): Promise<{ characters: Record<string, CharacterLabels>; terms: Dict }> {
+  if (state.lang === 'en' && Object.keys(state.data.characters).length > 0) {
+    return Promise.resolve({ characters: state.data.characters, terms: state.data.terms })
+  }
+  enCharacterPromptDataPromise ??= Promise.all([
+    loadJson<Record<string, CharacterLabels>>('/data/i18n/en/characters.json'),
+    loadJson('/data/i18n/en/terms.json'),
+  ]).then(([characters, terms]) => ({ characters, terms }))
+  return enCharacterPromptDataPromise
+}
+
 /** 启动时调用：读取已保存的语言，否则按浏览器语言选择；中文无需加载任何资源。 */
 export async function initI18n(): Promise<void> {
   const lang = storedLang() ?? detectLang(typeof navigator === 'undefined' ? [] : navigator.languages || [navigator.language])
